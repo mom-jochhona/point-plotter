@@ -1,8 +1,13 @@
+import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
 
 async function openComponent(page, component, options = "") {
+  const fixturePath = resolve(
+    process.cwd(),
+    "tests/fixtures/component-form-harness.html",
+  );
   await page.goto(
-    `/js/test-fixtures/component-form-harness.html?form=${component}${options}`,
+    `/@fs${fixturePath}?form=${component}${options}`,
   );
 }
 
