@@ -1,20 +1,14 @@
-const DATABASE_VERSION = 1;
-const STORE_NAME = "collections";
+const DATABASE_VERSION = 2;
+const COLLECTIONS_STORE = "collections";
+const SETTINGS_STORE = "settings";
 const DEFAULT_DATABASE_NAME = "point-plotter";
 
 /**
- * Creates an IndexedDB-backed store for named point collections.
+ * Creates an IndexedDB-backed store for named point collections and app settings.
  *
  * @param {object} [options] - Storage configuration.
  * @param {IDBFactory} [options.indexedDB=globalThis.indexedDB] - IndexedDB implementation.
  * @param {string} [options.databaseName="point-plotter"] - Database name.
- * @returns {{
- *   saveCollection: (collection: object) => Promise<number>,
- *   getCollection: (id: number) => Promise<object | undefined>,
- *   getCollections: () => Promise<object[]>,
- *   deleteCollection: (id: number) => Promise<void>,
- *   close: () => Promise<void>
- * }} Collection storage operations.
  */
 export function createCollectionStorage({
   indexedDB = globalThis.indexedDB,
@@ -26,12 +20,6 @@ export function createCollectionStorage({
 
   let databasePromise;
 
-  /**
-   * Opens the database, creating the collections object store on first use.
-   * Reuses the pending or resolved connection promise for subsequent requests.
-   *
-   * @returns {Promise<IDBDatabase>} The opened database connection.
-   */
   function openDatabase() {
     if (!databasePromise) {
       databasePromise = new Promise((resolve, reject) => {
@@ -40,11 +28,15 @@ export function createCollectionStorage({
         request.onupgradeneeded = () => {
           const database = request.result;
 
-          if (!database.objectStoreNames.contains(STORE_NAME)) {
-            database.createObjectStore(STORE_NAME, {
+          if (!database.objectStoreNames.contains(COLLECTIONS_STORE)) {
+            database.createObjectStore(COLLECTIONS_STORE, {
               keyPath: "id",
               autoIncrement: true,
             });
+          }
+
+          if (!database.objectStoreNames.contains(SETTINGS_STORE)) {
+            database.createObjectStore(SETTINGS_STORE, { keyPath: "key" });
           }
         };
 
@@ -67,23 +59,19 @@ export function createCollectionStorage({
   /**
    * Runs an object-store request and settles when its transaction completes.
    *
+   * @param {string} storeName - Object store to access.
    * @param {"readonly" | "readwrite"} mode - Transaction access mode.
    * @param {(store: IDBObjectStore) => IDBRequest} createRequest - Creates the request.
    * @returns {Promise<unknown>} The request result after transaction completion.
    */
-  async function runRequest(mode, createRequest) {
+  async function runRequest(storeName, mode, createRequest) {
     const database = await openDatabase();
 
     return new Promise((resolve, reject) => {
-      const transaction = database.transaction(STORE_NAME, mode);
+      const transaction = database.transaction(storeName, mode);
       let result;
       let settled = false;
 
-      /**
-       * Rejects the transaction promise once, using the supplied error.
-       *
-       * @param {DOMException | Error | null} error - The transaction or request error.
-       */
       const fail = (error) => {
         if (settled) return;
         settled = true;
@@ -99,7 +87,7 @@ export function createCollectionStorage({
       transaction.onabort = () => fail(transaction.error);
 
       try {
-        const request = createRequest(transaction.objectStore(STORE_NAME));
+        const request = createRequest(transaction.objectStore(storeName));
         request.onsuccess = () => {
           result = request.result;
         };
@@ -111,13 +99,6 @@ export function createCollectionStorage({
   }
 
   return {
-    /**
-     * Adds a new collection or updates an existing one.
-     *
-     * @param {object} collection - Collection containing a name and points array.
-     * @returns {Promise<number>} The collection's IndexedDB key.
-     * @throws {TypeError} If the collection does not have a string name and points array.
-     */
     async saveCollection(collection) {
       if (
         !collection ||
@@ -130,49 +111,49 @@ export function createCollectionStorage({
       }
 
       const storedCollection = { ...collection };
-      // IndexedDB generates the id when a new record is added. Without an id,
-      // this collection has not been saved yet, so use add; otherwise use put to update it.
       const method = storedCollection.id === undefined ? "add" : "put";
 
-      return runRequest("readwrite", (store) =>
+      return runRequest(COLLECTIONS_STORE, "readwrite", (store) =>
         store[method](storedCollection),
       );
     },
 
-    /**
-     * Retrieves one collection by its IndexedDB-generated id.
-     *
-     * @param {number} id - Collection key.
-     * @returns {Promise<object | undefined>} The collection, or undefined if not found.
-     */
     getCollection(id) {
-      return runRequest("readonly", (store) => store.get(id));
+      return runRequest(COLLECTIONS_STORE, "readonly", (store) =>
+        store.get(id),
+      );
     },
 
-    /**
-     * Retrieves every saved collection.
-     *
-     * @returns {Promise<object[]>} All collections in the object store.
-     */
     getCollections() {
-      return runRequest("readonly", (store) => store.getAll());
+      return runRequest(COLLECTIONS_STORE, "readonly", (store) =>
+        store.getAll(),
+      );
     },
 
-    /**
-     * Deletes a saved collection by its IndexedDB-generated id.
-     *
-     * @param {number} id - Collection key.
-     * @returns {Promise<void>} Resolves when the collection has been deleted.
-     */
     deleteCollection(id) {
-      return runRequest("readwrite", (store) => store.delete(id));
+      return runRequest(COLLECTIONS_STORE, "readwrite", (store) =>
+        store.delete(id),
+      );
     },
 
-    /**
-     * Closes the database connection and clears the cached connection promise.
-     *
-     * @returns {Promise<void>} Resolves when the connection has been closed.
-     */
+    getSetting(key) {
+      return runRequest(SETTINGS_STORE, "readonly", (store) =>
+        store.get(key),
+      ).then((setting) => setting?.value);
+    },
+
+    saveSetting(key, value) {
+      return runRequest(SETTINGS_STORE, "readwrite", (store) =>
+        store.put({ key, value }),
+      );
+    },
+
+    deleteSetting(key) {
+      return runRequest(SETTINGS_STORE, "readwrite", (store) =>
+        store.delete(key),
+      );
+    },
+
     async close() {
       if (!databasePromise) return;
 

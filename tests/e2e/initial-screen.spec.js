@@ -246,3 +246,43 @@ test("deleting the last collection returns to the first-time welcome screen", as
     page.getByRole("heading", { name: "Start mapping the points", level: 2 }),
   ).toBeVisible();
 });
+
+test("restores the last selected collection after reloading", async ({
+  page,
+}) => {
+  await createCollection(page, "Dokhin Hawa Plantation");
+  await page.getByRole("button", { name: "+ New collection" }).click();
+  await page.getByLabel("Collection name").fill("PiyalBithi Plantation");
+  await page.getByRole("button", { name: "Create collection" }).click();
+
+  const collectionSelect = page.getByLabel("Current collection");
+  await expect(collectionSelect).toHaveValue("2");
+  await collectionSelect.selectOption("1");
+  await expect(collectionSelect).toHaveValue("1");
+
+  await page.reload();
+
+  await expect(page.getByLabel("Current collection")).toHaveValue("1");
+  await expect(
+    page.getByRole("region", { name: "Selected collection" }),
+  ).toContainText("Dokhin Hawa Plantation");
+});
+
+test("falls back to a remaining collection when the saved selection was deleted", async ({
+  page,
+}) => {
+  await createCollection(page, "Dokhin Hawa Plantation");
+  await page.getByRole("button", { name: "+ New collection" }).click();
+  await page.getByLabel("Collection name").fill("PiyalBithi Plantation");
+  await page.getByRole("button", { name: "Create collection" }).click();
+
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Collection actions" }).click();
+  await page.getByRole("button", { name: "Delete collection" }).click();
+
+  await page.reload();
+
+  await expect(
+    page.getByRole("region", { name: "Selected collection" }),
+  ).toContainText("Dokhin Hawa Plantation");
+});
