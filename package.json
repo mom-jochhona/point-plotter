@@ -12,13 +12,15 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test --config=playwright.config.js",
     "test:component": "playwright test --config=playwright.components.config.js",
     "test:all": "npm test && npm run test:component && npm run test:e2e",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "prepare": "husky"
+    "prepare": "husky",
+    "test:e2e:coverage": "node scripts/test-e2e-coverage.js"
   },
   "lint-staged": {
     "*.{js,jsx}": [
@@ -31,6 +33,7 @@
     "@eslint/js": "^9.0.0",
     "@playwright/test": "^1.66.0",
     "@preact/preset-vite": "^2.10.6",
+    "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^9.0.0",
     "eslint-plugin-react": "^7.37.5",
     "globals": "^16.0.0",
