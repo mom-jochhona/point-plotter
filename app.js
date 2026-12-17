@@ -11,7 +11,8 @@ function App({ storage }) {
   const [state, setState] = useState({
     status: "loading",
     screen: null,
-    collectionCount: 0,
+    collections: [],
+    selectedCollectionId: null,
     error: null,
   });
 
@@ -24,7 +25,8 @@ function App({ storage }) {
         setState({
           status: "ready",
           screen: getInitialScreen(collections),
-          collectionCount: collections.length,
+          collections,
+          selectedCollectionId: collections[0]?.id ?? null,
           error: null,
         });
       },
@@ -33,7 +35,8 @@ function App({ storage }) {
         setState({
           status: "error",
           screen: null,
-          collectionCount: 0,
+          collections: [],
+          selectedCollectionId: null,
           error: error.message || "Could not load collections",
         });
       },
@@ -59,32 +62,36 @@ function App({ storage }) {
     });
   }
 
-  if (state.screen === SCREEN.CREATE_COLLECTION) {
-    return h("section", { class: "create-collection-placeholder" }, [
-      h("h1", null, "Create your first collection"),
-      h("p", null, "Collection creation will be added in the next step."),
-      h(
-        "button",
-        { type: "button", onClick: () => setState((current) => ({ ...current, screen: SCREEN.NO_COLLECTION })) },
-        "Back",
-      ),
-    ]);
-  }
-
-  return h(Collections, { count: state.collectionCount });
+  return h(Collections, {
+    collections: state.collections,
+    storage,
+    selectedCollectionId: state.selectedCollectionId,
+    showCreateForm: state.screen === SCREEN.CREATE_COLLECTION,
+    onCollectionsChange: (collections) =>
+      setState((current) => ({
+        ...current,
+        screen: getInitialScreen(collections),
+        collections,
+        selectedCollectionId: collections.some(({ id }) => id === current.selectedCollectionId)
+          ? current.selectedCollectionId
+          : collections[0]?.id ?? null,
+      })),
+    onSelectCollection: (id) =>
+      setState((current) => ({ ...current, selectedCollectionId: id })),
+    onCancelCreate: () => {
+      if (state.collections.length === 0) {
+        setState((current) => ({ ...current, screen: SCREEN.NO_COLLECTION }));
+      }
+    },
+  });
 }
 
 function startApplication({
   storage = createCollectionStorage(),
   root = document.querySelector("#app"),
 } = {}) {
-  if (!root) {
-    throw new Error("Application root element was not found");
-  }
-
+  if (!root) throw new Error("Application root element was not found");
   render(h(App, { storage }), root);
 }
 
-if (typeof document !== "undefined") {
-  startApplication();
-}
+if (typeof document !== "undefined") startApplication();

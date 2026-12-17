@@ -1,22 +1,38 @@
 import { describe, expect, it } from "vitest";
-import { Collections } from "./collection.js";
+import { validateCollectionName } from "./collection.js";
 
-describe("Collections", () => {
-  it("renders the collections heading and singular count", () => {
-    const component = Collections({ count: 1 });
-    const [heading, summary] = component.props.children;
+describe("validateCollectionName", () => {
+  const collections = [
+    { id: 1, name: "Sambrahma Plantation", points: [] },
+    { id: 2, name: "PiyalBithi Plantation", points: [] },
+  ];
 
-    expect(component.type).toBe("section");
-    expect(component.props["aria-labelledby"]).toBe("collections-title");
-    expect(heading.type).toBe("h1");
-    expect(heading.props.children).toBe("Your collections");
-    expect(summary.props.children).toBe("1 collection available.");
+  it("requires a non-empty name", () => {
+    expect(validateCollectionName("", collections)).toBe("Enter a collection name.");
+    expect(validateCollectionName("   ", collections)).toBe("Enter a collection name.");
   });
 
-  it("renders a plural count when multiple collections exist", () => {
-    const component = Collections({ count: 2 });
-    const summary = component.props.children[1];
+  it("rejects duplicate names regardless of capitalisation or surrounding whitespace", () => {
+    expect(validateCollectionName(" sambrahma plantation ", collections)).toBe(
+      "A collection with this name already exists.",
+    );
+  });
 
-    expect(summary.props.children).toBe("2 collections available.");
+  it("allows a name that does not already exist", () => {
+    expect(validateCollectionName("New Plantation", collections)).toBeNull();
+  });
+
+  it("allows any name when no collections exist", () => {
+    expect(validateCollectionName("Sambrahma Plantation", [])).toBeNull();
+  });
+
+  it("allows the current collection to retain its own name when renaming", () => {
+    expect(validateCollectionName("SAMBRAHMA PLANTATION", collections, 1)).toBeNull();
+  });
+
+  it("rejects another collection's name when renaming", () => {
+    expect(validateCollectionName("sambrahma plantation", collections, 2)).toBe(
+      "A collection with this name already exists.",
+    );
   });
 });
