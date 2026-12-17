@@ -81,6 +81,11 @@ export function createIndexedDBTestDouble() {
                   return record.id;
                 }, transaction);
               },
+              delete(id) {
+                return createRequest(() => {
+                  stateStore.records.delete(id);
+                }, transaction);
+              },
               put(value) {
                 return createRequest(() => {
                   const record = structuredClone(value);
