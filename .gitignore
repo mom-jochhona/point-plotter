@@ -4,3 +4,7 @@ coverage/
 .DS_Store
 .env*
 !.env.example
+# Playwright
+/test-results/
+/playwright-report/
+/playwright/.cache/
