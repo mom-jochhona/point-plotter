@@ -1,12 +1,12 @@
 import { render } from "preact";
 import { useEffect, useState } from "preact/hooks";
-import { createCollectionStorage } from "./lib/storage.js";
-import { SCREEN } from "./app/constants.js";
-import { getInitialScreen } from "./app/util.js";
-import { commonStrings } from "./app/strings/strings.js";
-import { NoCollection } from "./app/components/no-collection.jsx";
-import { Collections } from "./app/components/collection.jsx";
-import "./styles.css";
+import { createCollectionStorage } from "./js/lib/storage.js";
+import { SCREEN } from "./js/constants.js";
+import { getInitialScreen } from "./js/util.js";
+import { commonStrings } from "./js/strings/strings.js";
+import { NoCollection } from "./js/components/no-collection.jsx";
+import { Collections } from "./js/components/collection.jsx";
+import "./style.css";
 
 function App({ storage }) {
   const [state, setState] = useState({
@@ -41,7 +41,9 @@ function App({ storage }) {
         });
       },
     );
-    return () => { isCurrent = false; };
+    return () => {
+      isCurrent = false;
+    };
   }, [storage]);
 
   if (state.status === "loading") {
@@ -53,7 +55,10 @@ function App({ storage }) {
     return (
       <NoCollection
         onCreateCollection={() =>
-          setState((current) => ({ ...current, screen: SCREEN.CREATE_COLLECTION }))
+          setState((current) => ({
+            ...current,
+            screen: SCREEN.CREATE_COLLECTION,
+          }))
         }
       />
     );
@@ -70,9 +75,11 @@ function App({ storage }) {
           ...current,
           screen: getInitialScreen(collections),
           collections,
-          selectedCollectionId: collections.some(({ id }) => id === current.selectedCollectionId)
+          selectedCollectionId: collections.some(
+            ({ id }) => id === current.selectedCollectionId,
+          )
             ? current.selectedCollectionId
-            : collections[0]?.id ?? null,
+            : (collections[0]?.id ?? null),
         }))
       }
       onSelectCollection={(id) =>

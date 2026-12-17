@@ -16,14 +16,11 @@ export function getCurrentPosition({
   }
 
   return new Promise((resolve, reject) => {
-    geolocation.getCurrentPosition(
-      ({ coords }) => {
-        resolve({
-          latitude: coords.latitude,
-          longitude: coords.longitude,
-        });
-      },
-      reject,
-    );
+    geolocation.getCurrentPosition(({ coords }) => {
+      resolve({
+        latitude: coords.latitude,
+        longitude: coords.longitude,
+      });
+    }, reject);
   });
 }

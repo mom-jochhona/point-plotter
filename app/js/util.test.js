@@ -8,11 +8,15 @@ describe("getInitialScreen", () => {
   });
 
   it("returns collections when at least one saved collection exists", () => {
-    expect(getInitialScreen([{ id: 1, name: "Dokhin Hawa Plantation" }])).toBe(SCREEN.COLLECTIONS);
+    expect(getInitialScreen([{ id: 1, name: "Dokhin Hawa Plantation" }])).toBe(
+      SCREEN.COLLECTIONS,
+    );
   });
 
   it("rejects a value that is not a collections array", () => {
-    expect(() => getInitialScreen(null)).toThrow("Collections must be an array");
+    expect(() => getInitialScreen(null)).toThrow(
+      "Collections must be an array",
+    );
   });
 });
 

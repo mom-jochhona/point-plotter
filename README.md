@@ -75,22 +75,27 @@ npm run test:watch
 
 ```text
 point-plotter/
-├── app.jsx
 ├── app/
-│   ├── components/
-│   │   ├── collection.jsx
-│   │   └── no-collection.jsx
-│   ├── constants.js
-│   └── util.js
-├── lib/
-├── index.html
+│   ├── index.html
+│   ├── app.jsx
+│   ├── style.css
+│   ├── js/
+│   │   ├── components/
+│   │   ├── strings/
+│   │   ├── lib/
+│   │   ├── constants.js
+│   │   └── util.js
+│   └── test-fixtures/
+├── public/
+│   └── manifest.json
+├── tests/
+├── scripts/
 ├── package.json
 ├── vite.config.js
-├── vitest.config.js
-└── styles.css
+└── vitest.config.js
 ```
 
-Feature modules and their co-located `*.test.js` files are introduced incrementally.
+Application entry files live directly under `app/`; application modules and reusable logic live under `app/js/`.
 
 ## Development workflow
 

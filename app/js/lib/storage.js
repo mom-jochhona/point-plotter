@@ -50,7 +50,10 @@ export function createCollectionStorage({
 
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => {
-          reject(request.error ?? new Error("Could not open the collection database"));
+          reject(
+            request.error ??
+              new Error("Could not open the collection database"),
+          );
         };
       }).catch((error) => {
         databasePromise = undefined;
@@ -121,7 +124,9 @@ export function createCollectionStorage({
         typeof collection.name !== "string" ||
         !Array.isArray(collection.points)
       ) {
-        throw new TypeError("A collection with a name and points array is required");
+        throw new TypeError(
+          "A collection with a name and points array is required",
+        );
       }
 
       const storedCollection = { ...collection };
@@ -129,7 +134,9 @@ export function createCollectionStorage({
       // this collection has not been saved yet, so use add; otherwise use put to update it.
       const method = storedCollection.id === undefined ? "add" : "put";
 
-      return runRequest("readwrite", (store) => store[method](storedCollection));
+      return runRequest("readwrite", (store) =>
+        store[method](storedCollection),
+      );
     },
 
     /**
