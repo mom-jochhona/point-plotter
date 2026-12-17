@@ -3,7 +3,7 @@ import { validateCollectionName } from "./collection.jsx";
 
 describe("validateCollectionName", () => {
   const collections = [
-    { id: 1, name: "Sambrahma Plantation", points: [] },
+    { id: 1, name: "Dokhin Hawa Plantation", points: [] },
     { id: 2, name: "PiyalBithi Plantation", points: [] },
   ];
 
@@ -13,7 +13,7 @@ describe("validateCollectionName", () => {
   });
 
   it("rejects duplicate names regardless of capitalisation or surrounding whitespace", () => {
-    expect(validateCollectionName(" sambrahma plantation ", collections)).toBe(
+    expect(validateCollectionName(" dokhin hawa plantation ", collections)).toBe(
       "A collection with this name already exists.",
     );
   });
@@ -23,15 +23,15 @@ describe("validateCollectionName", () => {
   });
 
   it("allows any name when no collections exist", () => {
-    expect(validateCollectionName("Sambrahma Plantation", [])).toBeNull();
+    expect(validateCollectionName("Dokhin Hawa Plantation", [])).toBeNull();
   });
 
   it("allows the current collection to retain its own name when renaming", () => {
-    expect(validateCollectionName("SAMBRAHMA PLANTATION", collections, 1)).toBeNull();
+    expect(validateCollectionName("DOKHIN HAWA PLANTATION", collections, 1)).toBeNull();
   });
 
   it("rejects another collection's name when renaming", () => {
-    expect(validateCollectionName("sambrahma plantation", collections, 2)).toBe(
+    expect(validateCollectionName("dokhin hawa plantation", collections, 2)).toBe(
       "A collection with this name already exists.",
     );
   });
