@@ -9,9 +9,9 @@ A lightweight, offline-first progressive web app (PWA) for collecting GPS points
 - Review, rename, and delete individual points.
 - Keep collected data locally on the device.
 - Export point names and coordinates as CSV and JSON.
-- Export a PNG showing the points and their names, without connecting lines.
+- Export an SVG showing the points in their relative positions and displaying their names, without connecting lines.
 
-Point names default to `P1`, `P2`, and so on. Renaming the latest point changes the name sequence for the next point; renaming an older point does not.
+Point names default to `P1`, `P2`, and so on. Renaming the latest point changes the name sequence for the next point; renaming an older point does not. If the latest point is deleted, the previous remaining point becomes the latest point and determines the naming sequence for the next point.
 
 ## Out of scope
 
