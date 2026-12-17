@@ -125,6 +125,7 @@ test("renames the selected collection and keeps its points count", async ({ page
   await createCollection(page, "Sambrahma Plantation");
   await page.getByRole("button", { name: "Collection actions" }).click();
   await page.getByRole("button", { name: "Rename collection" }).click();
+  await expect(page.getByLabel("New collection name")).toHaveValue("Sambrahma Plantation");
   await page.getByLabel("New collection name").fill("North Plantation");
   await page.getByRole("button", { name: "Save name" }).click();
 

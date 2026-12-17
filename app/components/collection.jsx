@@ -1,5 +1,7 @@
 import { useState } from "preact/hooks";
 import { createCollection } from "../../lib/collection.js";
+import { CreateCollectionForm } from "./create-collection-form.jsx";
+import { RenameCollectionForm } from "./rename-collection-form.jsx";
 
 export function validateCollectionName(name, collections, collectionIdToIgnore = null) {
   if (typeof name !== "string" || name.trim() === "") return "Enter a collection name.";
@@ -23,7 +25,6 @@ export function Collections({
   onCancelCreate,
 }) {
   const [isCreating, setIsCreating] = useState(showCreateForm);
-  const [name, setName] = useState("");
   const [error, setError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [isActionsOpen, setIsActionsOpen] = useState(false);
@@ -34,7 +35,6 @@ export function Collections({
 
   function resetActionForms() {
     setIsRenaming(false);
-    setName("");
     setError("");
     setIsActionsOpen(false);
   }
@@ -49,10 +49,12 @@ export function Collections({
     }
   }
 
-  async function handleCreate(event) {
-    event.preventDefault();
+  async function handleCreate(name) {
     const validationError = validateCollectionName(name, collections);
-    if (validationError) return setError(validationError);
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
 
     setIsSaving(true);
     setError("");
@@ -64,7 +66,6 @@ export function Collections({
       );
       onCollectionsChange(updatedCollections);
       if (createdCollection) onSelectCollection(createdCollection.id);
-      setName("");
       setIsCreating(false);
     } catch (saveError) {
       setError(saveError.message || "Could not create the collection.");
@@ -73,11 +74,13 @@ export function Collections({
     }
   }
 
-  async function handleRename(event) {
-    event.preventDefault();
+  async function handleRename(name) {
     if (!selectedCollection) return;
     const validationError = validateCollectionName(name, collections, selectedCollection.id);
-    if (validationError) return setError(validationError);
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
 
     setIsSaving(true);
     setError("");
@@ -110,6 +113,12 @@ export function Collections({
     } finally {
       setIsSaving(false);
     }
+  }
+
+  function cancelCreate() {
+    setIsCreating(false);
+    setError("");
+    if (onCancelCreate) onCancelCreate();
   }
 
   return (
@@ -148,7 +157,6 @@ export function Collections({
                 type="button"
                 disabled={isSaving}
                 onClick={() => {
-                  setName(selectedCollection.name);
                   setError("");
                   setIsRenaming(true);
                   setIsActionsOpen(false);
@@ -161,26 +169,15 @@ export function Collections({
           )}
 
           {isRenaming && (
-            <form class="rename-collection-form" onSubmit={handleRename}>
-              <label for="rename-collection-name">New collection name</label>
-              <input
-                id="rename-collection-name"
-                name="name"
-                type="text"
-                value={name}
-                required
-                autoComplete="off"
-                onInput={(event) => {
-                  setName(event.currentTarget.value);
-                  if (error) setError("");
-                }}
-              />
-              {error && <p role="alert">{error}</p>}
-              <button type="submit" disabled={isSaving}>
-                {isSaving ? "Saving…" : "Save name"}
-              </button>
-              <button type="button" disabled={isSaving} onClick={resetActionForms}>Cancel</button>
-            </form>
+            <RenameCollectionForm
+              key={selectedCollection.id}
+              initialName={selectedCollection.name}
+              isSaving={isSaving}
+              error={error}
+              onSubmit={handleRename}
+              onClearError={() => setError("")}
+              onCancel={resetActionForms}
+            />
           )}
         </section>
       )}
@@ -188,44 +185,19 @@ export function Collections({
       {error && !isRenaming && !isCreating && <p role="alert">{error}</p>}
 
       {isCreating ? (
-        <form class="create-collection-form" onSubmit={handleCreate}>
-          <h3>{collections.length ? "Start a new collection" : "Create your first collection"}</h3>
-          <label for="collection-name">Collection name</label>
-          <input
-            id="collection-name"
-            name="name"
-            type="text"
-            value={name}
-            required
-            autoComplete="off"
-            onInput={(event) => {
-              setName(event.currentTarget.value);
-              if (error) setError("");
-            }}
-          />
-          {error && <p role="alert">{error}</p>}
-          <button type="submit" disabled={isSaving}>
-            {isSaving ? "Creating…" : "Create collection"}
-          </button>
-          {(collections.length > 0 || onCancelCreate) && (
-            <button
-              type="button"
-              disabled={isSaving}
-              onClick={() => {
-                setIsCreating(false);
-                setName("");
-                setError("");
-                if (onCancelCreate) onCancelCreate();
-              }}
-            >Cancel</button>
-          )}
-        </form>
+        <CreateCollectionForm
+          collectionsCount={collections.length}
+          isSaving={isSaving}
+          error={error}
+          onSubmit={handleCreate}
+          onClearError={() => setError("")}
+          onCancel={collections.length > 0 || onCancelCreate ? cancelCreate : null}
+        />
       ) : (
         <button
           type="button"
           class="new-collection-trigger"
           onClick={() => {
-            setName("");
             setError("");
             setIsCreating(true);
           }}
