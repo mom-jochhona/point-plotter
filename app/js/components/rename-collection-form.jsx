@@ -23,7 +23,9 @@ export function RenameCollectionForm({
 
   return (
     <form class="rename-collection-form" onSubmit={handleSubmit}>
-      <label for="rename-collection-name">{collectionStrings.renameNameLabel}</label>
+      <label for="rename-collection-name">
+        {collectionStrings.renameNameLabel}
+      </label>
       <input
         id="rename-collection-name"
         name="name"
@@ -35,7 +37,9 @@ export function RenameCollectionForm({
       />
       {error && <p role="alert">{error}</p>}
       <button type="submit" disabled={isSaving}>
-        {isSaving ? collectionStrings.savingAction : collectionStrings.saveNameAction}
+        {isSaving
+          ? collectionStrings.savingAction
+          : collectionStrings.saveNameAction}
       </button>
       <button type="button" disabled={isSaving} onClick={onCancel}>
         {commonStrings.cancel}

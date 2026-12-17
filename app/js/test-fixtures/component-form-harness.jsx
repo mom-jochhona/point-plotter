@@ -1,12 +1,14 @@
 import { render } from "preact";
 import { useState } from "preact/hooks";
-import { CreateCollectionForm } from "../../app/components/create-collection-form.jsx";
-import { NoCollection } from "../../app/components/no-collection.jsx";
-import { RenameCollectionForm } from "../../app/components/rename-collection-form.jsx";
+import { CreateCollectionForm } from "../components/create-collection-form.jsx";
+import { NoCollection } from "../components/no-collection.jsx";
+import { RenameCollectionForm } from "../components/rename-collection-form.jsx";
 
 function FormHarness() {
   const params = new URLSearchParams(window.location.search);
-  const [error, setError] = useState("A collection with this name already exists.");
+  const [error, setError] = useState(
+    "A collection with this name already exists.",
+  );
   const [result, setResult] = useState("");
   const callbacks = {
     isSaving: params.get("saving") === "true",
@@ -18,7 +20,9 @@ function FormHarness() {
 
   let component;
   if (params.get("form") === "rename") {
-    component = <RenameCollectionForm initialName="Existing Plantation" {...callbacks} />;
+    component = (
+      <RenameCollectionForm initialName="Existing Plantation" {...callbacks} />
+    );
   } else if (params.get("form") === "create") {
     component = (
       <CreateCollectionForm
@@ -27,7 +31,9 @@ function FormHarness() {
       />
     );
   } else {
-    component = <NoCollection onCreateCollection={() => setResult("create-collection")} />;
+    component = (
+      <NoCollection onCreateCollection={() => setResult("create-collection")} />
+    );
   }
 
   return (

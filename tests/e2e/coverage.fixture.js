@@ -31,11 +31,7 @@ export const test = base.extend({
         if (!script.url.startsWith(appOrigin)) continue;
 
         const pathname = new URL(script.url).pathname;
-        if (
-          pathname !== "/app.jsx" &&
-          !pathname.startsWith("/app/") &&
-          !pathname.startsWith("/lib/")
-        ) {
+        if (pathname !== "/app.jsx" && !pathname.startsWith("/js/")) {
           continue;
         }
 

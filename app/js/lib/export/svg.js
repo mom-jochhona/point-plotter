@@ -4,13 +4,17 @@ export function exportSvg(collection) {
   }
 
   function escapeXml(value) {
-    return String(value).replace(/[&<>"']/g, (character) => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&apos;",
-    })[character]);
+    return String(value).replace(
+      /[&<>"']/g,
+      (character) =>
+        ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&apos;",
+        })[character],
+    );
   }
 
   const { points } = collection;
@@ -28,22 +32,25 @@ export function exportSvg(collection) {
   const usableWidth = width - padding * 2;
   const usableHeight = height - padding * 2;
 
-  const scale = longitudeRange || latitudeRange
-    ? Math.min(
-      longitudeRange ? usableWidth / longitudeRange : Infinity,
-      latitudeRange ? usableHeight / latitudeRange : Infinity,
-    )
-    : Math.min(usableWidth, usableHeight);
+  const scale =
+    longitudeRange || latitudeRange
+      ? Math.min(
+          longitudeRange ? usableWidth / longitudeRange : Infinity,
+          latitudeRange ? usableHeight / latitudeRange : Infinity,
+        )
+      : Math.min(usableWidth, usableHeight);
   const plottedWidth = longitudeRange * scale;
   const plottedHeight = latitudeRange * scale;
   const left = (width - plottedWidth) / 2;
   const top = (height - plottedHeight) / 2;
 
-  const marks = points.map(({ name, latitude, longitude }) => {
-    const x = left + (longitude - minLongitude) * scale;
-    const y = top + (maxLatitude - latitude) * scale;
-    return `<g><circle cx="${x}" cy="${y}" r="6" /><text x="${x + 10}" y="${y - 10}">${escapeXml(name)}</text></g>`;
-  }).join("");
+  const marks = points
+    .map(({ name, latitude, longitude }) => {
+      const x = left + (longitude - minLongitude) * scale;
+      const y = top + (maxLatitude - latitude) * scale;
+      return `<g><circle cx="${x}" cy="${y}" r="6" /><text x="${x + 10}" y="${y - 10}">${escapeXml(name)}</text></g>`;
+    })
+    .join("");
 
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Point diagram for ${escapeXml(collection.name)}">`,

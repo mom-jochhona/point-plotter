@@ -66,9 +66,9 @@ describe("getCurrentPosition", () => {
   });
 
   it("rejects when geolocation is unavailable in the environment", async () => {
-    await expect(getCurrentPosition({ geolocation: undefined })).rejects.toThrow(
-      "Geolocation is not available",
-    );
+    await expect(
+      getCurrentPosition({ geolocation: undefined }),
+    ).rejects.toThrow("Geolocation is not available");
   });
 
   it("does not use continuous position watching", async () => {

@@ -36,7 +36,9 @@ export function CreateCollectionForm({
       />
       {error && <p role="alert">{error}</p>}
       <button type="submit" disabled={isSaving}>
-        {isSaving ? collectionStrings.creatingAction : collectionStrings.createAction}
+        {isSaving
+          ? collectionStrings.creatingAction
+          : collectionStrings.createAction}
       </button>
       {onCancel && (
         <button type="button" disabled={isSaving} onClick={onCancel}>

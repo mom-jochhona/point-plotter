@@ -8,14 +8,18 @@ describe("validateCollectionName", () => {
   ];
 
   it("requires a non-empty name", () => {
-    expect(validateCollectionName("", collections)).toBe("Enter a collection name.");
-    expect(validateCollectionName("   ", collections)).toBe("Enter a collection name.");
+    expect(validateCollectionName("", collections)).toBe(
+      "Enter a collection name.",
+    );
+    expect(validateCollectionName("   ", collections)).toBe(
+      "Enter a collection name.",
+    );
   });
 
   it("rejects duplicate names regardless of capitalisation or surrounding whitespace", () => {
-    expect(validateCollectionName(" dokhin hawa plantation ", collections)).toBe(
-      "A collection with this name already exists.",
-    );
+    expect(
+      validateCollectionName(" dokhin hawa plantation ", collections),
+    ).toBe("A collection with this name already exists.");
   });
 
   it("allows a name that does not already exist", () => {
@@ -27,12 +31,14 @@ describe("validateCollectionName", () => {
   });
 
   it("allows the current collection to retain its own name when renaming", () => {
-    expect(validateCollectionName("DOKHIN HAWA PLANTATION", collections, 1)).toBeNull();
+    expect(
+      validateCollectionName("DOKHIN HAWA PLANTATION", collections, 1),
+    ).toBeNull();
   });
 
   it("rejects another collection's name when renaming", () => {
-    expect(validateCollectionName("dokhin hawa plantation", collections, 2)).toBe(
-      "A collection with this name already exists.",
-    );
+    expect(
+      validateCollectionName("dokhin hawa plantation", collections, 2),
+    ).toBe("A collection with this name already exists.");
   });
 });

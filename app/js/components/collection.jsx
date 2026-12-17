@@ -1,19 +1,26 @@
 import { useState } from "preact/hooks";
-import { createCollection } from "../../lib/collection.js";
-import { collectionStrings, commonStrings } from "../strings/strings.js";
+import { createCollection } from "../lib/collection.js";
+import { collectionStrings } from "../strings/strings.js";
 import { CreateCollectionForm } from "./create-collection-form.jsx";
 import { RenameCollectionForm } from "./rename-collection-form.jsx";
 
-export function validateCollectionName(name, collections, collectionIdToIgnore = null) {
+export function validateCollectionName(
+  name,
+  collections,
+  collectionIdToIgnore = null,
+) {
   if (typeof name !== "string" || name.trim() === "") {
     return collectionStrings.nameRequired;
   }
 
   const normalizedName = name.trim().toLocaleLowerCase();
-  if (collections.some((collection) =>
-    collection.id !== collectionIdToIgnore &&
-    collection.name.trim().toLocaleLowerCase() === normalizedName
-  )) {
+  if (
+    collections.some(
+      (collection) =>
+        collection.id !== collectionIdToIgnore &&
+        collection.name.trim().toLocaleLowerCase() === normalizedName,
+    )
+  ) {
     return collectionStrings.nameAlreadyExists;
   }
 
@@ -36,7 +43,9 @@ export function Collections({
   const [isRenaming, setIsRenaming] = useState(false);
 
   const selectedCollection =
-    collections.find(({ id }) => id === selectedCollectionId) ?? collections[0] ?? null;
+    collections.find(({ id }) => id === selectedCollectionId) ??
+    collections[0] ??
+    null;
 
   function resetActionForms() {
     setIsRenaming(false);
@@ -48,8 +57,9 @@ export function Collections({
     const updatedCollections = await storage.getCollections();
     onCollectionsChange(updatedCollections);
     if (updatedCollections.length > 0) {
-      const nextSelection = updatedCollections.find(({ id }) => id === nextSelectedId)
-        ?? updatedCollections[0];
+      const nextSelection =
+        updatedCollections.find(({ id }) => id === nextSelectedId) ??
+        updatedCollections[0];
       onSelectCollection(nextSelection.id);
     }
   }
@@ -66,8 +76,10 @@ export function Collections({
     try {
       await storage.saveCollection(createCollection(name.trim()));
       const updatedCollections = await storage.getCollections();
-      const createdCollection = updatedCollections.find((collection) =>
-        collection.name.trim().toLocaleLowerCase() === name.trim().toLocaleLowerCase()
+      const createdCollection = updatedCollections.find(
+        (collection) =>
+          collection.name.trim().toLocaleLowerCase() ===
+          name.trim().toLocaleLowerCase(),
       );
       onCollectionsChange(updatedCollections);
       if (createdCollection) onSelectCollection(createdCollection.id);
@@ -81,7 +93,11 @@ export function Collections({
 
   async function handleRename(name) {
     if (!selectedCollection) return;
-    const validationError = validateCollectionName(name, collections, selectedCollection.id);
+    const validationError = validateCollectionName(
+      name,
+      collections,
+      selectedCollection.id,
+    );
     if (validationError) {
       setError(validationError);
       return;
@@ -90,7 +106,10 @@ export function Collections({
     setIsSaving(true);
     setError("");
     try {
-      await storage.saveCollection({ ...selectedCollection, name: name.trim() });
+      await storage.saveCollection({
+        ...selectedCollection,
+        name: name.trim(),
+      });
       await refreshCollections(selectedCollection.id);
       resetActionForms();
     } catch (saveError) {
@@ -103,7 +122,7 @@ export function Collections({
   async function handleDelete() {
     if (!selectedCollection) return;
     const confirmed = window.confirm(
-      collectionStrings.deleteConfirmation(selectedCollection.name)
+      collectionStrings.deleteConfirmation(selectedCollection.name),
     );
     if (!confirmed) return;
 
@@ -131,30 +150,43 @@ export function Collections({
       <h2 id="collections-title">{collectionStrings.heading}</h2>
 
       {selectedCollection && (
-        <section class="selected-collection" aria-label={collectionStrings.selectedCollectionLabel}>
+        <section
+          class="selected-collection"
+          aria-label={collectionStrings.selectedCollectionLabel}
+        >
           {collections.length > 1 ? (
             <label for="collection-select">
               {collectionStrings.currentCollectionLabel}
               <select
                 id="collection-select"
                 value={selectedCollection.id}
-                onChange={(event) => onSelectCollection(Number(event.currentTarget.value))}
+                onChange={(event) =>
+                  onSelectCollection(Number(event.currentTarget.value))
+                }
               >
                 {collections.map((collection) => (
-                  <option value={collection.id} key={collection.id}>{collection.name}</option>
+                  <option value={collection.id} key={collection.id}>
+                    {collection.name}
+                  </option>
                 ))}
               </select>
             </label>
-          ) : <p>{selectedCollection.name}</p>}
+          ) : (
+            <p>{selectedCollection.name}</p>
+          )}
 
-          <p>{collectionStrings.pointsCount(selectedCollection.points.length)}</p>
+          <p>
+            {collectionStrings.pointsCount(selectedCollection.points.length)}
+          </p>
           <button
             type="button"
             class="collection-actions-trigger"
             aria-label={collectionStrings.actionsLabel}
             aria-expanded={isActionsOpen}
             onClick={() => setIsActionsOpen((open) => !open)}
-          >⋯</button>
+          >
+            ⋯
+          </button>
 
           {isActionsOpen && (
             <div class="collection-actions">
@@ -166,7 +198,9 @@ export function Collections({
                   setIsRenaming(true);
                   setIsActionsOpen(false);
                 }}
-              >{collectionStrings.renameAction}</button>
+              >
+                {collectionStrings.renameAction}
+              </button>
               <button type="button" disabled={isSaving} onClick={handleDelete}>
                 {collectionStrings.deleteAction}
               </button>
@@ -196,7 +230,9 @@ export function Collections({
           error={error}
           onSubmit={handleCreate}
           onClearError={() => setError("")}
-          onCancel={collections.length > 0 || onCancelCreate ? cancelCreate : null}
+          onCancel={
+            collections.length > 0 || onCancelCreate ? cancelCreate : null
+          }
         />
       ) : (
         <button
@@ -206,7 +242,9 @@ export function Collections({
             setError("");
             setIsCreating(true);
           }}
-        >{collectionStrings.newCollectionAction}</button>
+        >
+          {collectionStrings.newCollectionAction}
+        </button>
       )}
     </section>
   );

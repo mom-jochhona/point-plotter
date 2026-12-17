@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { deletePoint } from "./points.js";
 import { renamePoint } from "./naming.js";
 import { createCollectionStorage } from "./storage.js";
-import { createIndexedDBTestDouble } from "../test-utils/fake-indexed-db.js";
+import { createIndexedDBTestDouble } from "../../../test-utils/fake-indexed-db.js";
 
 describe("local collection storage", () => {
   let indexedDB;

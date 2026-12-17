@@ -20,10 +20,10 @@ describe("addPoint", () => {
   });
 
   it("adds multiple points and continues the latest point's naming sequence", () => {
-    const points = addPoint(
-      [{ name: "R2-C1", latitude: 23, longitude: 90 }],
-      { latitude: 24, longitude: 91 },
-    );
+    const points = addPoint([{ name: "R2-C1", latitude: 23, longitude: 90 }], {
+      latitude: 24,
+      longitude: 91,
+    });
 
     expect(points).toHaveLength(2);
     expect(points[1]).toMatchObject({
