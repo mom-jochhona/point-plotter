@@ -6,9 +6,7 @@ async function openComponent(page, component, options = "") {
     process.cwd(),
     "tests/fixtures/component-form-harness.html",
   );
-  await page.goto(
-    `/@fs${fixturePath}?form=${component}${options}`,
-  );
+  await page.goto(`/@fs${fixturePath}?form=${component}${options}`);
 }
 
 test("NoCollection renders the welcome content with an accessible name", async ({

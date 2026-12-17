@@ -74,6 +74,26 @@ describe("local collection storage", () => {
     ]);
   });
 
+  it("persists and restores app settings independently of collections", async () => {
+    const storage = createStorage();
+    await storage.saveSetting("selectedCollectionId", 2);
+    await storage.close();
+
+    const reopenedStorage = createStorage();
+
+    expect(await reopenedStorage.getSetting("selectedCollectionId")).toBe(2);
+  });
+
+  it("updates and deletes app settings", async () => {
+    const storage = createStorage();
+    await storage.saveSetting("selectedCollectionId", 1);
+    await storage.saveSetting("selectedCollectionId", 2);
+    expect(await storage.getSetting("selectedCollectionId")).toBe(2);
+
+    await storage.deleteSetting("selectedCollectionId");
+    expect(await storage.getSetting("selectedCollectionId")).toBeUndefined();
+  });
+
   it("persists a point rename", async () => {
     const storage = createStorage();
     const id = await storage.saveCollection({

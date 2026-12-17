@@ -8,6 +8,8 @@ import { NoCollection } from "./js/components/no-collection.jsx";
 import { Collections } from "./js/components/collection.jsx";
 import "./style.css";
 
+const SELECTED_COLLECTION_SETTING = "selectedCollectionId";
+
 function App({ storage }) {
   const [state, setState] = useState({
     status: "loading",
@@ -19,16 +21,33 @@ function App({ storage }) {
 
   useEffect(() => {
     let isCurrent = true;
-    storage.getCollections().then(
-      (collections) => {
+    Promise.all([
+      storage.getCollections(),
+      storage.getSetting(SELECTED_COLLECTION_SETTING),
+    ]).then(
+      ([collections, savedSelectedId]) => {
         if (!isCurrent) return;
+        const selectedCollectionId = collections.some(
+          ({ id }) => id === savedSelectedId,
+        )
+          ? savedSelectedId
+          : (collections[0]?.id ?? null);
+
         setState({
           status: "ready",
           screen: getInitialScreen(collections),
           collections,
-          selectedCollectionId: collections[0]?.id ?? null,
+          selectedCollectionId,
           error: null,
         });
+
+        if (selectedCollectionId === null) {
+          storage.deleteSetting(SELECTED_COLLECTION_SETTING).catch(() => {});
+        } else if (selectedCollectionId !== savedSelectedId) {
+          storage
+            .saveSetting(SELECTED_COLLECTION_SETTING, selectedCollectionId)
+            .catch(() => {});
+        }
       },
       (error) => {
         if (!isCurrent) return;
@@ -45,6 +64,11 @@ function App({ storage }) {
       isCurrent = false;
     };
   }, [storage]);
+
+  function selectCollection(id) {
+    setState((current) => ({ ...current, selectedCollectionId: id }));
+    storage.saveSetting(SELECTED_COLLECTION_SETTING, id).catch(() => {});
+  }
 
   if (state.status === "loading") {
     return <p role="status">{commonStrings.loadingCollections}</p>;
@@ -70,21 +94,29 @@ function App({ storage }) {
       storage={storage}
       selectedCollectionId={state.selectedCollectionId}
       showCreateForm={state.screen === SCREEN.CREATE_COLLECTION}
-      onCollectionsChange={(collections) =>
+      onCollectionsChange={(collections) => {
+        const selectedCollectionId = collections.some(
+          ({ id }) => id === state.selectedCollectionId,
+        )
+          ? state.selectedCollectionId
+          : (collections[0]?.id ?? null);
+
         setState((current) => ({
           ...current,
           screen: getInitialScreen(collections),
           collections,
-          selectedCollectionId: collections.some(
-            ({ id }) => id === current.selectedCollectionId,
-          )
-            ? current.selectedCollectionId
-            : (collections[0]?.id ?? null),
-        }))
-      }
-      onSelectCollection={(id) =>
-        setState((current) => ({ ...current, selectedCollectionId: id }))
-      }
+          selectedCollectionId,
+        }));
+
+        if (selectedCollectionId === null) {
+          storage.deleteSetting(SELECTED_COLLECTION_SETTING).catch(() => {});
+        } else {
+          storage
+            .saveSetting(SELECTED_COLLECTION_SETTING, selectedCollectionId)
+            .catch(() => {});
+        }
+      }}
+      onSelectCollection={selectCollection}
       onCancelCreate={() => {
         if (state.collections.length === 0) {
           setState((current) => ({ ...current, screen: SCREEN.NO_COLLECTION }));

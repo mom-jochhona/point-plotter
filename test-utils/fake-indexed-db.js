@@ -1,22 +1,11 @@
 /**
  * Creates a small in-memory IndexedDB test double.
  *
- * It implements only the IndexedDB operations used by the collection storage
- * module and retains database state between connections created by the double.
- *
- * @returns {{open: (name: string) => object}} An IndexedDB-compatible test double.
+ * @returns {{open: (name: string, version?: number) => object}} An IndexedDB-compatible test double.
  */
 export function createIndexedDBTestDouble() {
   const databases = new Map();
 
-  /**
-   * Creates an asynchronous request that runs an operation and notifies its
-   * request and transaction handlers.
-   *
-   * @param {() => unknown} operation - Operation whose result becomes request.result.
-   * @param {object} [transaction] - Transaction to notify when the request completes.
-   * @returns {object} A request-like object with success and error handlers.
-   */
   function createRequest(operation, transaction) {
     const request = {};
 
@@ -36,32 +25,32 @@ export function createIndexedDBTestDouble() {
   }
 
   return {
-    /**
-     * Opens a named in-memory database, creating its state on first access.
-     *
-     * @param {string} name - Database name.
-     * @returns {object} An asynchronous database-open request.
-     */
-    open(name) {
+    open(name, requestedVersion = 1) {
       const request = {};
 
       queueMicrotask(() => {
         let state = databases.get(name);
-        const needsUpgrade = !state;
-
         if (!state) {
-          state = { stores: new Map() };
+          state = { version: 0, stores: new Map() };
           databases.set(name, state);
+        }
+
+        if (requestedVersion < state.version) {
+          request.error = new Error("Requested database version is too low");
+          request.onerror?.({ target: request });
+          return;
         }
 
         request.result = {
           objectStoreNames: {
             contains: (storeName) => state.stores.has(storeName),
           },
-          createObjectStore(storeName) {
+          createObjectStore(storeName, options = {}) {
             state.stores.set(storeName, {
               records: new Map(),
               nextId: 1,
+              keyPath: options.keyPath,
+              autoIncrement: options.autoIncrement ?? false,
             });
           },
           transaction(storeName) {
@@ -71,38 +60,49 @@ export function createIndexedDBTestDouble() {
               add(value) {
                 return createRequest(() => {
                   const record = structuredClone(value);
-                  record.id ??= stateStore.nextId++;
+                  let key = record[stateStore.keyPath];
 
-                  if (stateStore.records.has(record.id)) {
-                    throw new Error("The collection already exists");
+                  if (key === undefined && stateStore.autoIncrement) {
+                    key = stateStore.nextId++;
+                    record[stateStore.keyPath] = key;
                   }
-
-                  stateStore.records.set(record.id, record);
-                  return record.id;
-                }, transaction);
-              },
-              delete(id) {
-                return createRequest(() => {
-                  stateStore.records.delete(id);
+                  if (stateStore.records.has(key)) {
+                    throw new Error("The record already exists");
+                  }
+                  stateStore.records.set(key, record);
+                  return key;
                 }, transaction);
               },
               put(value) {
                 return createRequest(() => {
                   const record = structuredClone(value);
-                  record.id ??= stateStore.nextId++;
-                  stateStore.records.set(record.id, record);
-                  return record.id;
+                  let key = record[stateStore.keyPath];
+
+                  if (key === undefined && stateStore.autoIncrement) {
+                    key = stateStore.nextId++;
+                    record[stateStore.keyPath] = key;
+                  }
+                  stateStore.records.set(key, record);
+                  return key;
                 }, transaction);
               },
-              get(id) {
+              delete(key) {
+                return createRequest(() => {
+                  stateStore.records.delete(key);
+                }, transaction);
+              },
+              get(key) {
                 return createRequest(
-                  () => structuredClone(stateStore.records.get(id)),
+                  () => structuredClone(stateStore.records.get(key)),
                   transaction,
                 );
               },
               getAll() {
                 return createRequest(
-                  () => [...stateStore.records.values()].map((record) => structuredClone(record)),
+                  () =>
+                    [...stateStore.records.values()].map((record) =>
+                      structuredClone(record),
+                    ),
                   transaction,
                 );
               },
@@ -114,7 +114,10 @@ export function createIndexedDBTestDouble() {
           close() {},
         };
 
-        if (needsUpgrade) request.onupgradeneeded?.({ target: request });
+        if (requestedVersion > state.version) {
+          request.onupgradeneeded?.({ target: request });
+          state.version = requestedVersion;
+        }
         request.onsuccess?.({ target: request });
       });
 
