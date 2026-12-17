@@ -1,8 +1,8 @@
 import { render } from "preact";
 import { useState } from "preact/hooks";
-import { CreateCollectionForm } from "../components/create-collection-form.jsx";
-import { NoCollection } from "../components/no-collection.jsx";
-import { RenameCollectionForm } from "../components/rename-collection-form.jsx";
+import { CreateCollectionForm } from "../../app/js/components/create-collection-form.jsx";
+import { NoCollection } from "../../app/js/components/no-collection.jsx";
+import { RenameCollectionForm } from "../../app/js/components/rename-collection-form.jsx";
 
 function FormHarness() {
   const params = new URLSearchParams(window.location.search);
