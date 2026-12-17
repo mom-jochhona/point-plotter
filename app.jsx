@@ -3,6 +3,7 @@ import { useEffect, useState } from "preact/hooks";
 import { createCollectionStorage } from "./lib/storage.js";
 import { SCREEN } from "./app/constants.js";
 import { getInitialScreen } from "./app/util.js";
+import { commonStrings } from "./app/strings/strings.js";
 import { NoCollection } from "./app/components/no-collection.jsx";
 import { Collections } from "./app/components/collection.jsx";
 import "./styles.css";
@@ -36,14 +37,16 @@ function App({ storage }) {
           screen: null,
           collections: [],
           selectedCollectionId: null,
-          error: error.message || "Could not load collections",
+          error: error.message || commonStrings.couldNotLoadCollections,
         });
       },
     );
     return () => { isCurrent = false; };
   }, [storage]);
 
-  if (state.status === "loading") return <p role="status">Loading collections…</p>;
+  if (state.status === "loading") {
+    return <p role="status">{commonStrings.loadingCollections}</p>;
+  }
   if (state.status === "error") return <p role="alert">{state.error}</p>;
 
   if (state.screen === SCREEN.NO_COLLECTION) {

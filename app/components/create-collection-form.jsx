@@ -1,4 +1,5 @@
 import { useState } from "preact/hooks";
+import { collectionStrings, commonStrings } from "../strings/strings.js";
 
 export function CreateCollectionForm({
   collectionsCount,
@@ -22,8 +23,8 @@ export function CreateCollectionForm({
 
   return (
     <form class="create-collection-form" onSubmit={handleSubmit}>
-      <h3>{collectionsCount ? "Start a new collection" : "Create your first collection"}</h3>
-      <label for="collection-name">Collection name</label>
+      <h3>{collectionStrings.createHeading(collectionsCount > 0)}</h3>
+      <label for="collection-name">{collectionStrings.nameLabel}</label>
       <input
         id="collection-name"
         name="name"
@@ -35,10 +36,12 @@ export function CreateCollectionForm({
       />
       {error && <p role="alert">{error}</p>}
       <button type="submit" disabled={isSaving}>
-        {isSaving ? "Creating…" : "Create collection"}
+        {isSaving ? collectionStrings.creatingAction : collectionStrings.createAction}
       </button>
       {onCancel && (
-        <button type="button" disabled={isSaving} onClick={onCancel}>Cancel</button>
+        <button type="button" disabled={isSaving} onClick={onCancel}>
+          {commonStrings.cancel}
+        </button>
       )}
     </form>
   );

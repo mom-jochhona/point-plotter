@@ -1,16 +1,21 @@
 import { useState } from "preact/hooks";
 import { createCollection } from "../../lib/collection.js";
+import { collectionStrings, commonStrings } from "../strings/strings.js";
 import { CreateCollectionForm } from "./create-collection-form.jsx";
 import { RenameCollectionForm } from "./rename-collection-form.jsx";
 
 export function validateCollectionName(name, collections, collectionIdToIgnore = null) {
-  if (typeof name !== "string" || name.trim() === "") return "Enter a collection name.";
+  if (typeof name !== "string" || name.trim() === "") {
+    return collectionStrings.nameRequired;
+  }
 
   const normalizedName = name.trim().toLocaleLowerCase();
   if (collections.some((collection) =>
     collection.id !== collectionIdToIgnore &&
     collection.name.trim().toLocaleLowerCase() === normalizedName
-  )) return "A collection with this name already exists.";
+  )) {
+    return collectionStrings.nameAlreadyExists;
+  }
 
   return null;
 }
@@ -68,7 +73,7 @@ export function Collections({
       if (createdCollection) onSelectCollection(createdCollection.id);
       setIsCreating(false);
     } catch (saveError) {
-      setError(saveError.message || "Could not create the collection.");
+      setError(saveError.message || collectionStrings.createError);
     } finally {
       setIsSaving(false);
     }
@@ -89,7 +94,7 @@ export function Collections({
       await refreshCollections(selectedCollection.id);
       resetActionForms();
     } catch (saveError) {
-      setError(saveError.message || "Could not rename the collection.");
+      setError(saveError.message || collectionStrings.renameError);
     } finally {
       setIsSaving(false);
     }
@@ -98,7 +103,7 @@ export function Collections({
   async function handleDelete() {
     if (!selectedCollection) return;
     const confirmed = window.confirm(
-      `Delete "${selectedCollection.name}" and all its points? This cannot be undone.`
+      collectionStrings.deleteConfirmation(selectedCollection.name)
     );
     if (!confirmed) return;
 
@@ -109,7 +114,7 @@ export function Collections({
       await refreshCollections(null);
       resetActionForms();
     } catch (deleteError) {
-      setError(deleteError.message || "Could not delete the collection.");
+      setError(deleteError.message || collectionStrings.deleteError);
     } finally {
       setIsSaving(false);
     }
@@ -123,13 +128,13 @@ export function Collections({
 
   return (
     <section class="collections" aria-labelledby="collections-title">
-      <h2 id="collections-title">Your collections</h2>
+      <h2 id="collections-title">{collectionStrings.heading}</h2>
 
       {selectedCollection && (
-        <section class="selected-collection" aria-label="Selected collection">
+        <section class="selected-collection" aria-label={collectionStrings.selectedCollectionLabel}>
           {collections.length > 1 ? (
             <label for="collection-select">
-              Current collection
+              {collectionStrings.currentCollectionLabel}
               <select
                 id="collection-select"
                 value={selectedCollection.id}
@@ -142,11 +147,11 @@ export function Collections({
             </label>
           ) : <p>{selectedCollection.name}</p>}
 
-          <p>{selectedCollection.points.length} points</p>
+          <p>{collectionStrings.pointsCount(selectedCollection.points.length)}</p>
           <button
             type="button"
             class="collection-actions-trigger"
-            aria-label="Collection actions"
+            aria-label={collectionStrings.actionsLabel}
             aria-expanded={isActionsOpen}
             onClick={() => setIsActionsOpen((open) => !open)}
           >⋯</button>
@@ -161,9 +166,9 @@ export function Collections({
                   setIsRenaming(true);
                   setIsActionsOpen(false);
                 }}
-              >Rename collection</button>
+              >{collectionStrings.renameAction}</button>
               <button type="button" disabled={isSaving} onClick={handleDelete}>
-                Delete collection
+                {collectionStrings.deleteAction}
               </button>
             </div>
           )}
@@ -201,7 +206,7 @@ export function Collections({
             setError("");
             setIsCreating(true);
           }}
-        >+ New collection</button>
+        >{collectionStrings.newCollectionAction}</button>
       )}
     </section>
   );
