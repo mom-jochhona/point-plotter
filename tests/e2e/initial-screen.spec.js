@@ -26,23 +26,30 @@ test("shows a loading indicator while collections are being retrieved", async ({
 
   await page.goto("/");
   await expect(page.getByRole("status")).toHaveText("Loading collections…");
-  await expect(page.getByRole("heading", { name: "Start mapping the points" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Start mapping the points", level: 2 })).toBeVisible();
+});
+
+test("keeps one page-level heading and a nested screen heading", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Point Plotter");
+  await expect(page.getByRole("heading", { name: "Start mapping the points", level: 2 })).toBeVisible();
 });
 
 test("shows the first-time welcome screen when no collections exist", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Start mapping the points" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Start mapping the points", level: 2 })).toBeVisible();
   await expect(page.getByRole("button", { name: "+ Create your first collection" })).toBeVisible();
 });
 
 test("creates the first collection and selects it", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "+ Create your first collection" }).click();
-  await expect(page.getByRole("heading", { name: "Create your first collection" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Create your first collection", level: 3 })).toBeVisible();
   await page.getByLabel("Collection name").fill("Sambrahma Plantation");
   await page.getByRole("button", { name: "Create collection" }).click();
 
-  await expect(page.getByRole("heading", { name: "Your collections" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your collections", level: 2 })).toBeVisible();
   await expect(page.getByRole("region", { name: "Selected collection" })).toContainText("Sambrahma Plantation");
   await expect(page.getByText("0 points")).toBeVisible();
 });
@@ -150,7 +157,7 @@ test("deletes the selected collection and selects a remaining collection", async
   await page.getByRole("button", { name: "Delete collection" }).click();
 
   await expect(page.getByRole("region", { name: "Selected collection" })).toContainText("Sambrahma Plantation");
-  await expect(page.getByRole("heading", { name: "Your collections" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your collections", level: 2 })).toBeVisible();
 });
 
 test("deleting the last collection returns to the first-time welcome screen", async ({ page }) => {
@@ -160,5 +167,5 @@ test("deleting the last collection returns to the first-time welcome screen", as
   await page.getByRole("button", { name: "Collection actions" }).click();
   await page.getByRole("button", { name: "Delete collection" }).click();
 
-  await expect(page.getByRole("heading", { name: "Start mapping the points" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Start mapping the points", level: 2 })).toBeVisible();
 });
