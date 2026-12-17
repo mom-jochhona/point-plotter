@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateCollectionName } from "./collection.js";
+import { validateCollectionName } from "./collection.jsx";
 
 describe("validateCollectionName", () => {
   const collections = [

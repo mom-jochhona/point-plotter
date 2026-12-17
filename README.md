@@ -19,13 +19,14 @@ MVP-0 does not include continuous or background GPS tracking, distance-based aut
 
 ## Technology
 
-- Vanilla JavaScript with ES modules
+- Preact for the component-based UI
+- JSX for component markup, transformed by Vite using Preact's automatic JSX runtime
 - Vite for local development and production builds
-- HTML and CSS
+- CSS
 - IndexedDB for local persistence
 - Browser Geolocation API for explicit point capture
 - Vitest for unit and integration tests
-- Playwright for end-to-end tests (to be introduced later)
+- Playwright for end-to-end tests
 
 ## Requirements
 
@@ -52,7 +53,7 @@ Create a production build:
 npm run build
 ```
 
-Preview the production build:
+Preview a production build:
 
 ```sh
 npm run preview
@@ -74,23 +75,23 @@ npm run test:watch
 
 ```text
 point-plotter/
+├── app.jsx
+├── app/
+│   ├── components/
+│   │   ├── collection.jsx
+│   │   └── no-collection.jsx
+│   ├── constants.js
+│   └── util.js
 ├── lib/
-│   └── main.js
 ├── index.html
-├── manifest.json
 ├── package.json
-├── README.md
+├── vite.config.js
+├── vitest.config.js
 └── styles.css
 ```
 
-Feature modules and their co-located `*.test.js` files will be introduced incrementally.
+Feature modules and their co-located `*.test.js` files are introduced incrementally.
 
 ## Development workflow
 
-Work is organized into focused branches:
-
-1. `setup/init` — project structure and tooling.
-2. `test/specs` — MVP-0 test specifications only; no feature implementation.
-3. `feature/<name>` — implement each feature using test-driven development.
-
-For each feature: write or update the tests, implement the minimum required code, run the tests, and refactor. Production feature work begins only after the MVP-0 test specifications have been reviewed and approved.
+Work is organized into focused branches. For each feature: write or update the tests, implement the minimum required code, run the tests, and refactor.
