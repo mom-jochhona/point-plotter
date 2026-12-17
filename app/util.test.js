@@ -8,7 +8,7 @@ describe("getInitialScreen", () => {
   });
 
   it("returns collections when at least one saved collection exists", () => {
-    expect(getInitialScreen([{ id: 1, name: "Sambrahma Plantation" }])).toBe(SCREEN.COLLECTIONS);
+    expect(getInitialScreen([{ id: 1, name: "Dokhin Hawa Plantation" }])).toBe(SCREEN.COLLECTIONS);
   });
 
   it("rejects a value that is not a collections array", () => {

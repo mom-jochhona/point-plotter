@@ -46,22 +46,22 @@ test("creates the first collection and selects it", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "+ Create your first collection" }).click();
   await expect(page.getByRole("heading", { name: "Create your first collection", level: 3 })).toBeVisible();
-  await page.getByLabel("Collection name").fill("Sambrahma Plantation");
+  await page.getByLabel("Collection name").fill("Dokhin Hawa Plantation");
   await page.getByRole("button", { name: "Create collection" }).click();
 
   await expect(page.getByRole("heading", { name: "Your collections", level: 2 })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Selected collection" })).toContainText("Sambrahma Plantation");
+  await expect(page.getByRole("region", { name: "Selected collection" })).toContainText("Dokhin Hawa Plantation");
   await expect(page.getByText("0 points")).toBeVisible();
 });
 
 test("rejects a duplicate collection name regardless of capitalisation", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "+ Create your first collection" }).click();
-  await page.getByLabel("Collection name").fill("Sambrahma Plantation");
+  await page.getByLabel("Collection name").fill("Dokhin Hawa Plantation");
   await page.getByRole("button", { name: "Create collection" }).click();
 
   await page.getByRole("button", { name: "+ New collection" }).click();
-  await page.getByLabel("Collection name").fill("SAMBRAHMA PLANTATION");
+  await page.getByLabel("Collection name").fill("DOKHIN HAWA PLANTATION");
   await page.getByRole("button", { name: "Create collection" }).click();
   await expect(page.getByRole("alert")).toHaveCount(1);
   await expect(page.getByRole("alert")).toHaveText("A collection with this name already exists.");
@@ -70,7 +70,7 @@ test("rejects a duplicate collection name regardless of capitalisation", async (
 test("allows switching between existing collections", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "+ Create your first collection" }).click();
-  await page.getByLabel("Collection name").fill("Sambrahma Plantation");
+  await page.getByLabel("Collection name").fill("Dokhin Hawa Plantation");
   await page.getByRole("button", { name: "Create collection" }).click();
 
   await page.getByRole("button", { name: "+ New collection" }).click();
@@ -81,13 +81,13 @@ test("allows switching between existing collections", async ({ page }) => {
   await expect(collectionSelect).toHaveValue("2");
   await collectionSelect.selectOption("1");
   await expect(collectionSelect).toHaveValue("1");
-  await expect(page.getByRole("region", { name: "Selected collection" })).toContainText("Sambrahma Plantation");
+  await expect(page.getByRole("region", { name: "Selected collection" })).toContainText("Dokhin Hawa Plantation");
 });
 
 test("shows rename and delete actions in the collection action menu", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "+ Create your first collection" }).click();
-  await page.getByLabel("Collection name").fill("Sambrahma Plantation");
+  await page.getByLabel("Collection name").fill("Dokhin Hawa Plantation");
   await page.getByRole("button", { name: "Create collection" }).click();
 
   await page.getByRole("button", { name: "Collection actions" }).click();
@@ -122,10 +122,10 @@ async function createCollection(page, name) {
 }
 
 test("renames the selected collection and keeps its points count", async ({ page }) => {
-  await createCollection(page, "Sambrahma Plantation");
+  await createCollection(page, "Dokhin Hawa Plantation");
   await page.getByRole("button", { name: "Collection actions" }).click();
   await page.getByRole("button", { name: "Rename collection" }).click();
-  await expect(page.getByLabel("New collection name")).toHaveValue("Sambrahma Plantation");
+  await expect(page.getByLabel("New collection name")).toHaveValue("Dokhin Hawa Plantation");
   await page.getByLabel("New collection name").fill("North Plantation");
   await page.getByRole("button", { name: "Save name" }).click();
 
@@ -134,21 +134,21 @@ test("renames the selected collection and keeps its points count", async ({ page
 });
 
 test("rejects renaming a collection to another collection's name", async ({ page }) => {
-  await createCollection(page, "Sambrahma Plantation");
+  await createCollection(page, "Dokhin Hawa Plantation");
   await page.getByRole("button", { name: "+ New collection" }).click();
   await page.getByLabel("Collection name").fill("PiyalBithi Plantation");
   await page.getByRole("button", { name: "Create collection" }).click();
 
   await page.getByRole("button", { name: "Collection actions" }).click();
   await page.getByRole("button", { name: "Rename collection" }).click();
-  await page.getByLabel("New collection name").fill("SAMBRAHMA PLANTATION");
+  await page.getByLabel("New collection name").fill("DOKHIN HAWA PLANTATION");
   await page.getByRole("button", { name: "Save name" }).click();
   await expect(page.getByRole("alert")).toHaveCount(1);
   await expect(page.getByRole("alert")).toHaveText("A collection with this name already exists.");
 });
 
 test("deletes the selected collection and selects a remaining collection", async ({ page }) => {
-  await createCollection(page, "Sambrahma Plantation");
+  await createCollection(page, "Dokhin Hawa Plantation");
   await page.getByRole("button", { name: "+ New collection" }).click();
   await page.getByLabel("Collection name").fill("PiyalBithi Plantation");
   await page.getByRole("button", { name: "Create collection" }).click();
@@ -157,12 +157,12 @@ test("deletes the selected collection and selects a remaining collection", async
   await page.getByRole("button", { name: "Collection actions" }).click();
   await page.getByRole("button", { name: "Delete collection" }).click();
 
-  await expect(page.getByRole("region", { name: "Selected collection" })).toContainText("Sambrahma Plantation");
+  await expect(page.getByRole("region", { name: "Selected collection" })).toContainText("Dokhin Hawa Plantation");
   await expect(page.getByRole("heading", { name: "Your collections", level: 2 })).toBeVisible();
 });
 
 test("deleting the last collection returns to the first-time welcome screen", async ({ page }) => {
-  await createCollection(page, "Sambrahma Plantation");
+  await createCollection(page, "Dokhin Hawa Plantation");
 
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Collection actions" }).click();
