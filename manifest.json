@@ -1,0 +1,10 @@
+{
+  "name": "Point Plotter",
+  "short_name": "Point Plotter",
+  "description": "Collect GPS points during field surveys and export them for later plotting.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff"
+}
