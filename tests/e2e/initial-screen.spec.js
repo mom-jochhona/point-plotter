@@ -717,3 +717,56 @@ test("exports the complete fitted collection plot regardless of the current view
     firstExport = svg;
   }
 });
+
+
+test("continuous tracking is opt-in and records points at the configured distance interval", async ({ page }) => {
+  await page.addInitScript(() => {
+    let watchCount = 0;
+    let trackingSuccess;
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: {
+        watchPosition(success) {
+          watchCount += 1;
+          if (watchCount === 1) {
+            success({ coords: { latitude: 0, longitude: 0, accuracy: 5 } });
+          } else {
+            trackingSuccess = success;
+            window.__updateTrackingGps = (longitude, accuracy = 5) =>
+              trackingSuccess({ coords: { latitude: 0, longitude, accuracy } });
+          }
+          return watchCount;
+        },
+        clearWatch() {},
+      },
+    });
+  });
+
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Start tracking" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start tracking" })).toBeEnabled();
+  await expect(page.getByLabel("Keep screen awake")).not.toBeChecked();
+  await expect(page.getByLabel("Keep screen awake")).toBeDisabled();
+  await expect(page.getByText("Tracking is off.")).toBeVisible();
+  await expect(page.getByText("0 points are in this collection")).toBeVisible();
+
+  await page.getByRole("button", { name: "Start tracking" }).click();
+  await expect(page.getByText("Tracking active — keep this app in the foreground.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Pause tracking" })).toBeVisible();
+
+  await page.evaluate(() => window.__updateTrackingGps(0));
+  await expect(page.getByText("1 point is in this collection")).toBeVisible();
+
+  await page.evaluate(() => window.__updateTrackingGps(0.000004));
+  await expect(page.getByText("1 point is in this collection")).toBeVisible();
+
+  await page.evaluate(() => window.__updateTrackingGps(0.000012));
+  await expect(page.getByText("2 points are in this collection")).toBeVisible();
+
+  await page.getByRole("button", { name: "Pause tracking" }).click();
+  await expect(page.getByText("Tracking paused.")).toBeVisible();
+  await page.getByRole("button", { name: "Resume tracking" }).click();
+  await expect(page.getByRole("button", { name: "Pause tracking" })).toBeVisible();
+  await page.getByRole("button", { name: "Stop tracking" }).click();
+  await expect(page.getByText("Tracking is off.")).toBeVisible();
+});

@@ -402,3 +402,45 @@ textarea {
 .current-position-crosshair {
   pointer-events: none;
 }
+
+
+.tracking-controls {
+  display: grid;
+  gap: 0.6rem;
+  margin-block-start: 1rem;
+  padding: 0.875rem;
+  border: 1px solid color-mix(in srgb, CanvasText 24%, transparent);
+  border-radius: 0.75rem;
+}
+
+.tracking-controls h2,
+.tracking-controls p {
+  margin: 0;
+}
+
+.tracking-settings,
+.tracking-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.tracking-settings input {
+  width: 6rem;
+}
+
+.keep-awake-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.tracking-status {
+  font-weight: 600;
+}
+
+.tracking-note {
+  color: color-mix(in srgb, CanvasText 68%, transparent);
+  font-size: 0.875rem;
+}
