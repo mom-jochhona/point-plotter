@@ -143,47 +143,71 @@ export function Collections({
   }
 
   return (
-    <section class="collections" aria-labelledby="collections-title">
-      <h2 id="collections-title">{collectionStrings.heading}</h2>
-
+    <section class="collections" aria-label={collectionStrings.workspaceLabel}>
       {selectedCollection && (
         <section
           class="selected-collection"
           aria-label={collectionStrings.selectedCollectionLabel}
         >
-          {collections.length > 1 ? (
-            <label for="collection-select">
-              {collectionStrings.currentCollectionLabel}
-              <select
-                id="collection-select"
-                value={selectedCollection.id}
-                onChange={(event) =>
-                  onSelectCollection(Number(event.currentTarget.value))
-                }
-              >
-                {collections.map((collection) => (
-                  <option value={collection.id} key={collection.id}>
-                    {collection.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : (
-            <p>{selectedCollection.name}</p>
-          )}
+          <div class="collection-toolbar">
+            <div class="collection-selector">
+              {collections.length > 1 ? (
+                <>
+                  <span>{collectionStrings.addPointsPrefix}</span>
+                  <select
+                    id="collection-select"
+                    aria-label={collectionStrings.addPointsLabel(
+                      selectedCollection.name,
+                    )}
+                    value={selectedCollection.id}
+                    onChange={(event) =>
+                      onSelectCollection(Number(event.currentTarget.value))
+                    }
+                  >
+                    {collections.map((collection) => (
+                      <option value={collection.id} key={collection.id}>
+                        {collection.name}
+                      </option>
+                    ))}
+                  </select>
+                  <span>{collectionStrings.collectionSuffix}</span>
+                </>
+              ) : (
+                <span class="collection-name">
+                  {collectionStrings.addPointsLabel(selectedCollection.name)}
+                </span>
+              )}
+            </div>
 
-          <p>
-            {collectionStrings.pointsCount(selectedCollection.points.length)}
-          </p>
-          <button
-            type="button"
-            class="collection-actions-trigger"
-            aria-label={collectionStrings.actionsLabel}
-            aria-expanded={isActionsOpen}
-            onClick={() => setIsActionsOpen((open) => !open)}
-          >
-            ⋯
-          </button>
+            <div class="collection-controls">
+              <button
+                type="button"
+                class="collection-actions-trigger"
+                aria-label={collectionStrings.actionsLabel}
+                aria-expanded={isActionsOpen}
+                disabled={isSaving || isCreating || isRenaming}
+                onClick={() => setIsActionsOpen((open) => !open)}
+              >
+                ⋯
+              </button>
+
+              {!isCreating && (
+                <button
+                  type="button"
+                  class="new-collection-trigger"
+                  aria-label={collectionStrings.newCollectionAction}
+                  onClick={() => {
+                    setError("");
+                    setIsRenaming(false);
+                    setIsActionsOpen(false);
+                    setIsCreating(true);
+                  }}
+                >
+                  +
+                </button>
+              )}
+            </div>
+          </div>
 
           {isActionsOpen && (
             <div class="collection-actions">
@@ -192,8 +216,9 @@ export function Collections({
                 disabled={isSaving}
                 onClick={() => {
                   setError("");
-                  setIsRenaming(true);
+                  setIsCreating(false);
                   setIsActionsOpen(false);
+                  setIsRenaming(true);
                 }}
               >
                 {collectionStrings.renameAction}
@@ -213,6 +238,16 @@ export function Collections({
             </div>
           )}
 
+          {isCreating && (
+            <CreateCollectionForm
+              isSaving={isSaving}
+              error={error}
+              onSubmit={handleCreate}
+              onClearError={() => setError("")}
+              onCancel={cancelCreate}
+            />
+          )}
+
           {isRenaming && (
             <RenameCollectionForm
               key={selectedCollection.id}
@@ -224,31 +259,15 @@ export function Collections({
               onCancel={resetActionForms}
             />
           )}
+
+          {error && !isRenaming && !isCreating && <p role="alert">{error}</p>}
+
+          <p class="collection-points-count">
+            {collectionStrings.pointsCount(selectedCollection.points.length)}
+          </p>
         </section>
       )}
 
-      {error && !isRenaming && !isCreating && <p role="alert">{error}</p>}
-
-      {isCreating ? (
-        <CreateCollectionForm
-          isSaving={isSaving}
-          error={error}
-          onSubmit={handleCreate}
-          onClearError={() => setError("")}
-          onCancel={cancelCreate}
-        />
-      ) : (
-        <button
-          type="button"
-          class="new-collection-trigger"
-          onClick={() => {
-            setError("");
-            setIsCreating(true);
-          }}
-        >
-          {collectionStrings.newCollectionAction}
-        </button>
-      )}
     </section>
   );
 }

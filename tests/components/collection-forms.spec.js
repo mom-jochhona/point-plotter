@@ -13,9 +13,6 @@ test("create form starts with an empty required name field", async ({
   page,
 }) => {
   await openComponent(page, "create");
-  await expect(
-    page.getByRole("heading", { name: "Start a new collection", level: 3 }),
-  ).toBeVisible();
   await expect(page.getByLabel("Collection name")).toHaveValue("");
   await expect(page.getByLabel("Collection name")).toHaveAttribute(
     "required",
@@ -28,7 +25,7 @@ test("create form submits the entered name through its callback", async ({
 }) => {
   await openComponent(page, "create");
   await page.getByLabel("Collection name").fill("North Plantation");
-  await page.getByRole("button", { name: "Create collection" }).click();
+  await page.getByRole("button", { name: "Add" }).click();
   await expect(page.getByTestId("callback-result")).toHaveText(
     "submitted:North Plantation",
   );
@@ -49,7 +46,7 @@ test("create form disables submission and cancellation while saving", async ({
   page,
 }) => {
   await openComponent(page, "create", "&saving=true");
-  await expect(page.getByRole("button", { name: "Creating…" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Adding…" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Cancel" })).toBeDisabled();
 });
 
