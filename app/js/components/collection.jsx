@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { watchCurrentPosition } from "../lib/location.js";
 import { addPoint, deletePoint } from "../lib/points.js";
-import { getDistanceMeters } from "../lib/tracking.js";
+import { getDistanceMeters, isAccuratePosition } from "../lib/tracking.js";
 import { renamePoint } from "../lib/naming.js";
 import { findNearestPoint } from "../lib/geometry.js";
 import { createCollection } from "../lib/collection.js";
@@ -242,7 +242,7 @@ export function Collections({
           !Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
           !Number.isFinite(longitude) || longitude < -180 || longitude > 180
         ) return;
-        if (!Number.isFinite(accuracy) || accuracy > 10) {
+        if (!isAccuratePosition(position)) {
           setTrackingMessage("Waiting for a GPS reading with accuracy of 10 metres or better.");
           return;
         }
@@ -264,9 +264,9 @@ export function Collections({
           await storage.saveCollection(updatedCollection);
           if (session !== trackingSessionRef.current) return;
           trackingPositionRef.current = coordinates;
-          onCollectionsChange(collections.map((item) =>
-            item.id === updatedCollection.id ? updatedCollection : item,
-          ));
+          const latestCollections = await storage.getCollections();
+          if (session !== trackingSessionRef.current) return;
+          onCollectionsChange(latestCollections);
           setTrackingMessage(`Recorded ${updatedCollection.points.at(-1).name}.`);
         } catch {
           setTrackingMessage("Could not save a tracked point. Tracking remains active.");
