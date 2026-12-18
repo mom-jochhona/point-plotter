@@ -582,13 +582,13 @@ test("plots captured points, reports nearest distance, and supports point action
   await page.getByRole("button", { name: "Add point" }).click();
   await expect(page.getByRole("button", { name: /Select P1/ })).toBeVisible();
 
-  await page.evaluate(() => window.__updateGps(23.8001, 90.4));
-  await expect(page.getByText("Latitude: 23.800100")).toBeVisible();
+  await page.evaluate(() => window.__updateGps(23.801, 90.4));
+  await expect(page.getByText("Latitude: 23.801000")).toBeVisible();
   await page.getByRole("button", { name: "Add point" }).click();
 
   await expect(page.getByRole("button", { name: /Select P2/ })).toBeVisible();
   await expect(page.locator(".point-feedback")).toContainText("Nearest point: P1");
-  await expect(page.locator(".point-feedback")).toContainText("11.1 m");
+  await expect(page.locator(".point-feedback")).toContainText("111.2 m");
 
   await page.getByRole("button", { name: /Select P1/ }).click();
   await expect(page.getByRole("region", { name: "Selected point" })).toContainText("P1");
@@ -603,4 +603,75 @@ test("plots captured points, reports nearest distance, and supports point action
   await expect(page.getByRole("button", { name: /Select Boundary A/ })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Select P2/ })).toBeVisible();
   await expect(page.getByText("1 point is in this collection")).toBeVisible();
+});
+
+
+test("keeps the live GPS position at the plot centre while saved points move relative to it", async ({ page }) => {
+  await page.addInitScript(() => {
+    let successCallback;
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: {
+        watchPosition(success) {
+          successCallback = success;
+          success({ coords: { latitude: 23.8, longitude: 90.4 } });
+          window.__updateGps = (latitude, longitude) =>
+            successCallback({ coords: { latitude, longitude } });
+          return 1;
+        },
+        clearWatch() {},
+      },
+    });
+  });
+
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Live" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".current-position-crosshair")).toBeVisible();
+  await page.getByRole("button", { name: "Add point" }).click();
+  const marker = page.getByRole("button", { name: /Select P1/ });
+  await expect(marker).toBeVisible();
+  const initialY = await marker.locator("..").locator("circle.point-marker").getAttribute("cy");
+
+  await page.evaluate(() => window.__updateGps(23.8001, 90.4));
+  await expect(page.getByText("Latitude: 23.800100")).toBeVisible();
+  await expect(page.locator(".current-position-crosshair")).toBeVisible();
+  const movedY = await marker.locator("..").locator("circle.point-marker").getAttribute("cy");
+  expect(movedY).not.toBe(initialY);
+
+  await page.getByRole("button", { name: "Fit all" }).click();
+  await expect(page.getByRole("button", { name: "Fit all" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".current-position-crosshair")).toHaveCount(0);
+});
+
+test("disables point capture when GPS becomes unavailable after a valid reading", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: {
+        watchPosition(success, failure) {
+          success({ coords: { latitude: 23.8, longitude: 90.4 } });
+          setTimeout(() => {
+            failure(Object.assign(new Error("Position unavailable"), { code: 2 }));
+          }, 100);
+          return 1;
+        },
+        clearWatch() {},
+      },
+    });
+  });
+
+  await page.goto("/");
+  await expect(page.getByText("GPS available")).toBeVisible();
+  await expect(page.locator(".current-position-crosshair")).toBeVisible();
+
+  await expect(page.locator(".gps-status")).toHaveText(
+    "GPS position is unavailable.",
+  );
+  await expect(page.getByRole("button", { name: "Add point" })).toBeDisabled();
+  await expect(page.locator(".current-position-crosshair")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Fit all" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.getByText("0 points are in this collection")).toBeVisible();
 });

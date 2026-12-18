@@ -132,7 +132,13 @@ export function Collections({
     null;
 
   async function handleAddPoint() {
-    if (!selectedCollection || !gps.coordinates || isSaving || addPointLock.current) {
+    if (
+      !selectedCollection ||
+      gps.status !== "available" ||
+      !gps.coordinates ||
+      isSaving ||
+      addPointLock.current
+    ) {
       return;
     }
 
@@ -546,7 +552,7 @@ export function Collections({
               type="button"
               class="add-point-button"
               aria-label="Add point"
-              disabled={!gps.coordinates || isAddingPoint || isSaving}
+              disabled={gps.status !== "available" || !gps.coordinates || isAddingPoint || isSaving}
               onClick={handleAddPoint}
             >
               {isAddingPoint ? "Adding…" : "Add point"}
@@ -559,6 +565,7 @@ export function Collections({
 
           <PointPlot
             points={selectedCollection.points}
+            currentPosition={gps.status === "available" ? gps.coordinates : null}
             collectionName={selectedCollection.name}
             selectedPointName={selectedPointName}
             onSelectPoint={handleSelectPoint}

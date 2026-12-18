@@ -242,14 +242,17 @@ textarea {
 .point-plot-marker {
   cursor: pointer;
   outline: none;
+  pointer-events: none;
 }
 
 .point-marker-hit-area {
   fill: transparent;
   stroke: transparent;
+  pointer-events: all;
 }
 
 .point-marker {
+  pointer-events: none;
   fill: Canvas;
   stroke: CanvasText;
   stroke-width: 3;
@@ -266,13 +269,14 @@ textarea {
   stroke-width: 6;
 }
 
-.point-plot-marker:focus .point-marker,
-.point-plot-marker:hover .point-marker {
+.point-marker-hit-area:focus + .point-marker,
+.point-marker-hit-area:hover + .point-marker {
   stroke: #0b78d0;
   stroke-width: 5;
 }
 
 .point-label {
+  pointer-events: none;
   fill: CanvasText;
   font-size: 20px;
   font-weight: 650;
@@ -280,7 +284,6 @@ textarea {
   stroke: Canvas;
   stroke-linejoin: round;
   stroke-width: 5px;
-  pointer-events: none;
 }
 
 .point-plot-help {
@@ -359,4 +362,43 @@ textarea {
 
 .selected-point-heading button {
   flex: 0 0 auto;
+}
+
+
+.current-position-crosshair circle {
+  fill: Canvas;
+  fill-opacity: 0.85;
+  stroke: #0b78d0;
+  stroke-width: 4;
+}
+
+.current-position-crosshair path {
+  fill: none;
+  stroke: #0b78d0;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.point-plot-empty {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.point-plot-gps-unavailable {
+  position: absolute;
+  inset-inline: 0.75rem;
+  inset-block-end: 0.5rem;
+  margin: 0;
+  padding: 0.4rem 0.6rem;
+  border-radius: 0.4rem;
+  background: Canvas;
+  color: CanvasText;
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+
+.current-position-crosshair {
+  pointer-events: none;
 }
