@@ -1,10 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { watchCurrentPosition } from "../lib/location.js";
-import { addPoint } from "../lib/points.js";
+import { addPoint, deletePoint } from "../lib/points.js";
+import { renamePoint } from "../lib/naming.js";
+import { findNearestPoint } from "../lib/geometry.js";
 import { createCollection } from "../lib/collection.js";
 import { collectionStrings } from "../strings/strings.js";
 import { CreateCollectionForm } from "./create-collection-form.jsx";
 import { RenameCollectionForm } from "./rename-collection-form.jsx";
+import { PointPlot } from "./point-plot.jsx";
 
 
 function formatCoordinate(value) {
@@ -64,6 +67,10 @@ export function Collections({
   const [gps, setGps] = useState({ status: "locating", coordinates: null, error: "" });
   const [isAddingPoint, setIsAddingPoint] = useState(false);
   const [pointFeedback, setPointFeedback] = useState(null);
+  const [selectedPointName, setSelectedPointName] = useState(null);
+  const [renameDraft, setRenameDraft] = useState("");
+  const [pointActionError, setPointActionError] = useState("");
+  const [confirmPointDelete, setConfirmPointDelete] = useState(false);
   const addPointLock = useRef(false);
   const actionsPanelRef = useRef(null);
   const actionsTriggerRef = useRef(null);
@@ -85,6 +92,9 @@ export function Collections({
 
   useEffect(() => {
     setPointFeedback(null);
+    setSelectedPointName(null);
+    setPointActionError("");
+    setConfirmPointDelete(false);
   }, [selectedCollectionId]);
 
   useLayoutEffect(() => {
@@ -128,6 +138,10 @@ export function Collections({
 
     // Save the exact coordinates currently displayed in the live GPS panel.
     const coordinates = gps.coordinates;
+    const nearestPoint = findNearestPoint(
+      coordinates,
+      selectedCollection.points,
+    );
     addPointLock.current = true;
     setIsActionsOpen(false);
     setExpandedAction(null);
@@ -145,12 +159,20 @@ export function Collections({
       };
       await storage.saveCollection(updatedCollection);
       const addedPoint = updatedCollection.points.at(-1);
+      setSelectedPointName(addedPoint.name);
+      setRenameDraft(addedPoint.name);
+      setPointActionError("");
+      setConfirmPointDelete(false);
       onCollectionsChange(
         collections.map((collection) =>
           collection.id === updatedCollection.id ? updatedCollection : collection,
         ),
       );
-      setPointFeedback({ point: addedPoint, collectionName: selectedCollection.name });
+      setPointFeedback({
+        point: addedPoint,
+        collectionName: selectedCollection.name,
+        nearestPoint,
+      });
     } catch (error) {
       setPointFeedback({
         error:
@@ -162,6 +184,85 @@ export function Collections({
       addPointLock.current = false;
       setIsAddingPoint(false);
     }
+  }
+
+  async function updateSelectedCollectionPoints(nextPoints) {
+    if (!selectedCollection) return;
+    const updatedCollection = { ...selectedCollection, points: nextPoints };
+    await storage.saveCollection(updatedCollection);
+    onCollectionsChange(
+      collections.map((collection) =>
+        collection.id === updatedCollection.id ? updatedCollection : collection,
+      ),
+    );
+  }
+
+  async function handleRenamePoint(event) {
+    event.preventDefault();
+    if (!selectedCollection || !selectedPointName) return;
+
+    const nextName = renameDraft.trim();
+    if (!nextName) {
+      setPointActionError("Enter a point name.");
+      return;
+    }
+    if (
+      selectedCollection.points.some(
+        (point) => point.name.toLocaleLowerCase() === nextName.toLocaleLowerCase()
+          && point.name !== selectedPointName,
+      )
+    ) {
+      setPointActionError("A point with this name already exists.");
+      return;
+    }
+
+    const pointIndex = selectedCollection.points.findIndex(
+      (point) => point.name === selectedPointName,
+    );
+    if (pointIndex < 0) return;
+
+    setIsSaving(true);
+    setPointActionError("");
+    try {
+      const nextPoints = renamePoint(selectedCollection.points, pointIndex, nextName);
+      await updateSelectedCollectionPoints(nextPoints);
+      setSelectedPointName(nextName);
+      setRenameDraft(nextName);
+    } catch {
+      setPointActionError("Could not rename the point. Try again.");
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function handleDeletePoint() {
+    if (!selectedCollection || !selectedPointName) return;
+    const pointIndex = selectedCollection.points.findIndex(
+      (point) => point.name === selectedPointName,
+    );
+    if (pointIndex < 0) return;
+
+    setIsSaving(true);
+    setPointActionError("");
+    try {
+      await updateSelectedCollectionPoints(
+        deletePoint(selectedCollection.points, pointIndex),
+      );
+      setSelectedPointName(null);
+      setRenameDraft("");
+      setConfirmPointDelete(false);
+    } catch {
+      setPointActionError("Could not delete the point. Try again.");
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  function handleSelectPoint(point) {
+    setSelectedPointName(point.name);
+    setRenameDraft(point.name);
+    setPointActionError("");
+    setConfirmPointDelete(false);
   }
 
   function closeExpandedAction() {
@@ -455,6 +556,86 @@ export function Collections({
           <p class="collection-points-count" aria-live="polite">
             {collectionStrings.pointsCount(selectedCollection.points.length)}
           </p>
+
+          <PointPlot
+            points={selectedCollection.points}
+            collectionName={selectedCollection.name}
+            selectedPointName={selectedPointName}
+            onSelectPoint={handleSelectPoint}
+          />
+
+          {selectedCollection.points.some(
+            (point) => point.name === selectedPointName,
+          ) && (
+            <section class="selected-point-panel" aria-label="Selected point">
+              <div class="selected-point-heading">
+                <h2>{selectedPointName}</h2>
+                <button
+                  type="button"
+                  aria-label="Close point details"
+                  onClick={() => {
+                    setSelectedPointName(null);
+                    setPointActionError("");
+                    setConfirmPointDelete(false);
+                  }}
+                >
+                  Close
+                </button>
+              </div>
+              {(() => {
+                const point = selectedCollection.points.find(
+                  (item) => item.name === selectedPointName,
+                );
+                return (
+                  <>
+                    <p>Latitude: {formatCoordinate(point.latitude)}</p>
+                    <p>Longitude: {formatCoordinate(point.longitude)}</p>
+                    <form class="point-rename-form" onSubmit={handleRenamePoint}>
+                      <label htmlFor="point-name">Point name</label>
+                      <input
+                        id="point-name"
+                        value={renameDraft}
+                        onInput={(event) => setRenameDraft(event.currentTarget.value)}
+                        disabled={isSaving}
+                      />
+                      <button type="submit" disabled={isSaving || renameDraft.trim() === point.name}>
+                        Rename point
+                      </button>
+                    </form>
+                    {confirmPointDelete ? (
+                      <div class="point-delete-confirmation">
+                        <p>Delete {point.name}? This cannot be undone.</p>
+                        <button
+                          type="button"
+                          disabled={isSaving}
+                          onClick={handleDeletePoint}
+                        >
+                          Confirm delete {point.name}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isSaving}
+                          onClick={() => setConfirmPointDelete(false)}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={isSaving}
+                        onClick={() => setConfirmPointDelete(true)}
+                      >
+                        Delete point
+                      </button>
+                    )}
+                    {pointActionError && <p role="alert">{pointActionError}</p>}
+                  </>
+                );
+              })()}
+            </section>
+          )}
+
           {pointFeedback?.point && (
             <div class="point-feedback" role="status" aria-live="polite">
               <strong>
@@ -462,6 +643,15 @@ export function Collections({
               </strong>
               <span>Latitude: {formatCoordinate(pointFeedback.point.latitude)}</span>
               <span>Longitude: {formatCoordinate(pointFeedback.point.longitude)}</span>
+              {pointFeedback.nearestPoint && (
+                <span>
+                  Nearest point: {pointFeedback.nearestPoint.point.name} (
+                  {pointFeedback.nearestPoint.distanceMeters < 1000
+                    ? `${pointFeedback.nearestPoint.distanceMeters.toFixed(1)} m`
+                    : `${(pointFeedback.nearestPoint.distanceMeters / 1000).toFixed(2)} km`}
+                  )
+                </span>
+              )}
             </div>
           )}
           {pointFeedback?.error && <p role="alert">{pointFeedback.error}</p>}
