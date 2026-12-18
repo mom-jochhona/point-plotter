@@ -102,6 +102,7 @@ export function Collections({
 
   useEffect(() => {
     return () => {
+      trackingSessionRef.current += 1;
       if (trackingWatchRef.current !== null) {
         navigator.geolocation?.clearWatch(trackingWatchRef.current);
       }
