@@ -9,34 +9,6 @@ async function openComponent(page, component, options = "") {
   await page.goto(`/@fs${fixturePath}?form=${component}${options}`);
 }
 
-test("NoCollection renders the welcome content with an accessible name", async ({
-  page,
-}) => {
-  await openComponent(page, "welcome");
-  const welcome = page.getByRole("region", {
-    name: "Start mapping the points",
-  });
-  await expect(welcome).toBeVisible();
-  await expect(
-    welcome.getByText(
-      "Create a collection to start recording GPS locations and organising your field points.",
-    ),
-  ).toBeVisible();
-  await expect(
-    welcome.getByRole("button", { name: "+ Create your first collection" }),
-  ).toBeVisible();
-});
-
-test("NoCollection forwards the create action", async ({ page }) => {
-  await openComponent(page, "welcome");
-  await page
-    .getByRole("button", { name: "+ Create your first collection" })
-    .click();
-  await expect(page.getByTestId("callback-result")).toHaveText(
-    "create-collection",
-  );
-});
-
 test("create form starts with an empty required name field", async ({
   page,
 }) => {
@@ -49,18 +21,6 @@ test("create form starts with an empty required name field", async ({
     "required",
     "",
   );
-});
-
-test("create form uses first-time wording when there are no existing collections", async ({
-  page,
-}) => {
-  await openComponent(page, "create", "&first=true");
-  await expect(
-    page.getByRole("heading", {
-      name: "Create your first collection",
-      level: 3,
-    }),
-  ).toBeVisible();
 });
 
 test("create form submits the entered name through its callback", async ({

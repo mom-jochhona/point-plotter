@@ -1,9 +1,4 @@
 export const collectionStrings = Object.freeze({
-  welcomeHeading: "Start mapping the points",
-  welcomeDescription:
-    "Create a collection to start recording GPS locations and organising your field points.",
-  createFirstCollectionAction: "+ Create your first collection",
-
   heading: "Your collections",
   selectedCollectionLabel: "Selected collection",
   currentCollectionLabel: "Current collection",
@@ -11,10 +6,10 @@ export const collectionStrings = Object.freeze({
   actionsLabel: "Collection actions",
   renameAction: "Rename collection",
   deleteAction: "Delete collection",
+  lastCollectionDeleteDescription: "At least one collection must remain.",
   newCollectionAction: "+ New collection",
 
-  createHeading: (hasCollections) =>
-    hasCollections ? "Start a new collection" : "Create your first collection",
+  createHeading: "Start a new collection",
   nameLabel: "Collection name",
   createAction: "Create collection",
   creatingAction: "Creating…",

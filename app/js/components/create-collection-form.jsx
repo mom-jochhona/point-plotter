@@ -2,7 +2,6 @@ import { useState } from "preact/hooks";
 import { collectionStrings, commonStrings } from "../strings/strings.js";
 
 export function CreateCollectionForm({
-  collectionsCount,
   isSaving,
   error,
   onSubmit,
@@ -23,7 +22,7 @@ export function CreateCollectionForm({
 
   return (
     <form class="create-collection-form" onSubmit={handleSubmit}>
-      <h3>{collectionStrings.createHeading(collectionsCount > 0)}</h3>
+      <h3>{collectionStrings.createHeading}</h3>
       <label for="collection-name">{collectionStrings.nameLabel}</label>
       <input
         id="collection-name"
