@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { watchCurrentPosition } from "../lib/location.js";
 import { addPoint, deletePoint } from "../lib/points.js";
+import { getDistanceMeters } from "../lib/tracking.js";
 import { renamePoint } from "../lib/naming.js";
 import { findNearestPoint } from "../lib/geometry.js";
 import { createCollection } from "../lib/collection.js";
@@ -77,6 +78,7 @@ export function Collections({
   const trackingWatchRef = useRef(null);
   const trackingPositionRef = useRef(null);
   const trackingSaveLock = useRef(false);
+  const trackingSessionRef = useRef(0);
   const wakeLockRef = useRef(null);
   const [trackingStatus, setTrackingStatus] = useState("idle");
   const [trackingInterval, setTrackingInterval] = useState("1");
@@ -127,6 +129,7 @@ export function Collections({
   }, [trackingStatus]);
 
   useEffect(() => {
+    if (trackingStatus !== "idle") stopTracking();
     setPointFeedback(null);
     setSelectedPointName(null);
     setPointActionError("");
@@ -189,6 +192,7 @@ export function Collections({
       wakeLockRef.current = await navigator.wakeLock.request("screen");
       wakeLockRef.current.addEventListener("release", () => {
         wakeLockRef.current = null;
+        setKeepScreenAwake(false);
       }, { once: true });
     } catch {
       setKeepScreenAwake(false);
@@ -197,6 +201,7 @@ export function Collections({
   }
 
   function stopTracking({ reset = true } = {}) {
+    trackingSessionRef.current += 1;
     if (trackingWatchRef.current !== null) {
       navigator.geolocation?.clearWatch(trackingWatchRef.current);
       trackingWatchRef.current = null;
@@ -212,6 +217,7 @@ export function Collections({
       navigator.geolocation?.clearWatch(trackingWatchRef.current);
       trackingWatchRef.current = null;
     }
+    trackingSessionRef.current += 1;
     setTrackingStatus("paused");
     setKeepScreenAwake(false);
     releaseWakeLock();
@@ -224,9 +230,11 @@ export function Collections({
     }
     if (!resume) trackingPositionRef.current = null;
     setTrackingMessage("");
+    const session = ++trackingSessionRef.current;
     setTrackingStatus("running");
     trackingWatchRef.current = navigator.geolocation.watchPosition(
       async (position) => {
+        if (session !== trackingSessionRef.current || document.visibilityState !== "visible") return;
         const { latitude, longitude, accuracy } = position.coords ?? {};
         if (
           !Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
@@ -245,12 +253,14 @@ export function Collections({
         trackingSaveLock.current = true;
         try {
           const currentCollection = await storage.getCollection(selectedCollection.id);
+          if (session !== trackingSessionRef.current) return;
           if (!currentCollection) throw new Error("The selected collection no longer exists.");
           const updatedCollection = {
             ...currentCollection,
             points: addPoint(currentCollection.points, coordinates),
           };
           await storage.saveCollection(updatedCollection);
+          if (session !== trackingSessionRef.current) return;
           trackingPositionRef.current = coordinates;
           onCollectionsChange(collections.map((item) =>
             item.id === updatedCollection.id ? updatedCollection : item,
@@ -262,7 +272,9 @@ export function Collections({
           trackingSaveLock.current = false;
         }
       },
-      (locationError) => setTrackingMessage(getLocationError(locationError)),
+      (locationError) => {
+        if (session === trackingSessionRef.current) setTrackingMessage(getLocationError(locationError));
+      },
       { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 },
     );
   }
