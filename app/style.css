@@ -24,9 +24,13 @@ textarea {
   font: inherit;
 }
 
+.collection-toolbar-container {
+  position: relative;
+  width: 100%;
+}
+
 .collection-toolbar,
-.collection-selector,
-.collection-controls {
+.collection-selector {
   display: flex;
   align-items: center;
 }
@@ -41,10 +45,50 @@ textarea {
   gap: 0.25rem;
 }
 
-.collection-controls {
-  gap: 0.25rem;
+.collection-actions-trigger {
+  min-width: 2rem;
+  margin-inline-start: auto;
 }
 
-.new-collection-trigger {
-  min-width: 2rem;
+.collection-actions-panel {
+  position: absolute;
+  z-index: 10;
+  inset-block-start: calc(100% + 0.5rem);
+  inset-inline: 0;
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+  max-height: min(70vh, 32rem);
+  overflow-y: auto;
+  padding: 0.75rem;
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+  background: Canvas;
+  color: CanvasText;
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 18%);
+}
+
+.collection-action {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.collection-action-trigger {
+  width: 100%;
+  text-align: start;
+}
+
+.collection-action-content {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem;
+}
+
+.collection-action-content form {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.collection-points-count {
+  margin-block: 0.75rem 0;
 }

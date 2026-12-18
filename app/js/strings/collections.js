@@ -9,12 +9,14 @@ export const collectionStrings = Object.freeze({
       ? "1 point is in this collection"
       : `${count} points are in this collection`,
   actionsLabel: "Collection actions",
+  createAction: "Create collection",
   renameAction: "Rename collection",
   deleteAction: "Delete collection",
+  confirmDeleteAction: "Delete collection",
+  deletingAction: "Deleting…",
+  cancelAction: "Cancel",
   lastCollectionDeleteDescription: "At least one collection must remain.",
-  newCollectionAction: "Create new collection",
 
-  createHeading: "Start a new collection",
   nameLabel: "Collection name",
   addAction: "Add",
   addingAction: "Adding…",

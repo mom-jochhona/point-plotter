@@ -1,4 +1,4 @@
-import { useState } from "preact/hooks";
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { createCollection } from "../lib/collection.js";
 import { collectionStrings } from "../strings/strings.js";
 import { CreateCollectionForm } from "./create-collection-form.jsx";
@@ -34,21 +34,55 @@ export function Collections({
   onCollectionsChange,
   onSelectCollection,
 }) {
-  const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [isActionsOpen, setIsActionsOpen] = useState(false);
-  const [isRenaming, setIsRenaming] = useState(false);
+  const [expandedAction, setExpandedAction] = useState(null);
+  const actionsPanelRef = useRef(null);
+  const actionsTriggerRef = useRef(null);
+
+  useLayoutEffect(() => {
+    if (!isActionsOpen) return undefined;
+
+    function handlePointerDown(event) {
+      const clickedInsidePanel = actionsPanelRef.current?.contains(event.target);
+      const clickedTrigger = actionsTriggerRef.current?.contains(event.target);
+      if (!clickedInsidePanel && !clickedTrigger) {
+        setIsActionsOpen(false);
+        setExpandedAction(null);
+        setError("");
+      }
+    }
+
+    function handleKeyDown(event) {
+      if (event.key === "Escape") {
+        setIsActionsOpen(false);
+        setExpandedAction(null);
+        setError("");
+      }
+    }
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isActionsOpen]);
 
   const selectedCollection =
     collections.find(({ id }) => id === selectedCollectionId) ??
     collections[0] ??
     null;
 
-  function resetActionForms() {
-    setIsRenaming(false);
+  function closeExpandedAction() {
+    setExpandedAction(null);
     setError("");
-    setIsActionsOpen(false);
+  }
+
+  function toggleAction(action) {
+    setError("");
+    setExpandedAction((current) => (current === action ? null : action));
   }
 
   async function refreshCollections(nextSelectedId) {
@@ -58,7 +92,7 @@ export function Collections({
       const nextSelection =
         updatedCollections.find(({ id }) => id === nextSelectedId) ??
         updatedCollections[0];
-      onSelectCollection(nextSelection.id);
+      await onSelectCollection(nextSelection.id);
     }
   }
 
@@ -80,8 +114,9 @@ export function Collections({
           name.trim().toLocaleLowerCase(),
       );
       onCollectionsChange(updatedCollections);
-      if (createdCollection) onSelectCollection(createdCollection.id);
-      setIsCreating(false);
+      if (createdCollection) await onSelectCollection(createdCollection.id);
+      setExpandedAction(null);
+      setIsActionsOpen(false);
     } catch (saveError) {
       setError(saveError.message || collectionStrings.createError);
     } finally {
@@ -109,7 +144,8 @@ export function Collections({
         name: name.trim(),
       });
       await refreshCollections(selectedCollection.id);
-      resetActionForms();
+      setExpandedAction(null);
+      setIsActionsOpen(false);
     } catch (saveError) {
       setError(saveError.message || collectionStrings.renameError);
     } finally {
@@ -119,27 +155,19 @@ export function Collections({
 
   async function handleDelete() {
     if (!selectedCollection || collections.length <= 1) return;
-    const confirmed = window.confirm(
-      collectionStrings.deleteConfirmation(selectedCollection.name),
-    );
-    if (!confirmed) return;
 
     setIsSaving(true);
     setError("");
     try {
       await storage.deleteCollection(selectedCollection.id);
       await refreshCollections(null);
-      resetActionForms();
+      setExpandedAction(null);
+      setIsActionsOpen(false);
     } catch (deleteError) {
       setError(deleteError.message || collectionStrings.deleteError);
     } finally {
       setIsSaving(false);
     }
-  }
-
-  function cancelCreate() {
-    setIsCreating(false);
-    setError("");
   }
 
   return (
@@ -149,125 +177,173 @@ export function Collections({
           class="selected-collection"
           aria-label={collectionStrings.selectedCollectionLabel}
         >
-          <div class="collection-toolbar">
-            <div class="collection-selector">
-              {collections.length > 1 ? (
-                <>
-                  <span>{collectionStrings.addPointsPrefix}</span>
-                  <select
-                    id="collection-select"
-                    aria-label={collectionStrings.addPointsLabel(
-                      selectedCollection.name,
-                    )}
-                    value={selectedCollection.id}
-                    onChange={(event) =>
-                      onSelectCollection(Number(event.currentTarget.value))
-                    }
-                  >
-                    {collections.map((collection) => (
-                      <option value={collection.id} key={collection.id}>
-                        {collection.name}
-                      </option>
-                    ))}
-                  </select>
-                  <span>{collectionStrings.collectionSuffix}</span>
-                </>
-              ) : (
-                <span class="collection-name">
-                  {collectionStrings.addPointsLabel(selectedCollection.name)}
-                </span>
-              )}
-            </div>
+          <div class="collection-toolbar-container">
+            <div class="collection-toolbar">
+              <div class="collection-selector">
+                {collections.length > 1 ? (
+                  <>
+                    <span>{collectionStrings.addPointsPrefix}</span>
+                    <select
+                      id="collection-select"
+                      aria-label={collectionStrings.addPointsLabel(
+                        selectedCollection.name,
+                      )}
+                      value={selectedCollection.id}
+                      onChange={(event) =>
+                        onSelectCollection(Number(event.currentTarget.value))
+                      }
+                    >
+                      {collections.map((collection) => (
+                        <option value={collection.id} key={collection.id}>
+                          {collection.name}
+                        </option>
+                      ))}
+                    </select>
+                    <span>{collectionStrings.collectionSuffix}</span>
+                  </>
+                ) : (
+                  <span class="collection-name">
+                    {collectionStrings.addPointsLabel(selectedCollection.name)}
+                  </span>
+                )}
+              </div>
 
-            <div class="collection-controls">
               <button
                 type="button"
                 class="collection-actions-trigger"
+                ref={actionsTriggerRef}
                 aria-label={collectionStrings.actionsLabel}
                 aria-expanded={isActionsOpen}
-                disabled={isSaving || isCreating || isRenaming}
-                onClick={() => setIsActionsOpen((open) => !open)}
+                aria-controls="collection-actions-panel"
+                disabled={isSaving}
+                onClick={() => {
+                  setIsActionsOpen((open) => !open);
+                  setExpandedAction(null);
+                  setError("");
+                }}
               >
                 ⋯
               </button>
-
-              {!isCreating && (
-                <button
-                  type="button"
-                  class="new-collection-trigger"
-                  aria-label={collectionStrings.newCollectionAction}
-                  onClick={() => {
-                    setError("");
-                    setIsRenaming(false);
-                    setIsActionsOpen(false);
-                    setIsCreating(true);
-                  }}
-                >
-                  +
-                </button>
-              )}
             </div>
+
+            {isActionsOpen && (
+              <div
+                id="collection-actions-panel"
+                class="collection-actions-panel"
+                ref={actionsPanelRef}
+                aria-label={collectionStrings.actionsLabel}
+              >
+                <section class="collection-action">
+                  <button
+                    type="button"
+                    class="collection-action-trigger"
+                    aria-expanded={expandedAction === "create"}
+                    aria-controls="create-collection-panel"
+                    disabled={isSaving}
+                    onClick={() => toggleAction("create")}
+                  >
+                    {collectionStrings.createAction}
+                  </button>
+                  {expandedAction === "create" && (
+                    <div
+                      id="create-collection-panel"
+                      class="collection-action-content"
+                    >
+                      <CreateCollectionForm
+                        isSaving={isSaving}
+                        error={error}
+                        onSubmit={handleCreate}
+                        onClearError={() => setError("")}
+                        onCancel={closeExpandedAction}
+                      />
+                    </div>
+                  )}
+                </section>
+
+                <section class="collection-action">
+                  <button
+                    type="button"
+                    class="collection-action-trigger"
+                    aria-expanded={expandedAction === "rename"}
+                    aria-controls="rename-collection-panel"
+                    disabled={isSaving}
+                    onClick={() => toggleAction("rename")}
+                  >
+                    {collectionStrings.renameAction}
+                  </button>
+                  {expandedAction === "rename" && (
+                    <div
+                      id="rename-collection-panel"
+                      class="collection-action-content"
+                    >
+                      <RenameCollectionForm
+                        key={selectedCollection.id}
+                        initialName={selectedCollection.name}
+                        isSaving={isSaving}
+                        error={error}
+                        onSubmit={handleRename}
+                        onClearError={() => setError("")}
+                        onCancel={closeExpandedAction}
+                      />
+                    </div>
+                  )}
+                </section>
+
+                <section class="collection-action">
+                  <button
+                    type="button"
+                    class="collection-action-trigger"
+                    aria-expanded={expandedAction === "delete"}
+                    aria-controls="delete-collection-panel"
+                    disabled={isSaving || collections.length <= 1}
+                    title={
+                      collections.length <= 1
+                        ? collectionStrings.lastCollectionDeleteDescription
+                        : undefined
+                    }
+                    onClick={() => toggleAction("delete")}
+                  >
+                    {collectionStrings.deleteAction}
+                  </button>
+                  {expandedAction === "delete" && (
+                    <div
+                      id="delete-collection-panel"
+                      class="collection-action-content"
+                    >
+                      <p>
+                        {collectionStrings.deleteConfirmation(
+                          selectedCollection.name,
+                        )}
+                      </p>
+                      {error && <p role="alert">{error}</p>}
+                      <button
+                        type="button"
+                        disabled={isSaving}
+                        onClick={handleDelete}
+                      >
+                        {isSaving
+                          ? collectionStrings.deletingAction
+                          : collectionStrings.confirmDeleteAction}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isSaving}
+                        onClick={closeExpandedAction}
+                      >
+                        {collectionStrings.cancelAction}
+                      </button>
+                    </div>
+                  )}
+                </section>
+              </div>
+            )}
           </div>
-
-          {isActionsOpen && (
-            <div class="collection-actions">
-              <button
-                type="button"
-                disabled={isSaving}
-                onClick={() => {
-                  setError("");
-                  setIsCreating(false);
-                  setIsActionsOpen(false);
-                  setIsRenaming(true);
-                }}
-              >
-                {collectionStrings.renameAction}
-              </button>
-              <button
-                type="button"
-                disabled={isSaving || collections.length <= 1}
-                title={
-                  collections.length <= 1
-                    ? collectionStrings.lastCollectionDeleteDescription
-                    : undefined
-                }
-                onClick={handleDelete}
-              >
-                {collectionStrings.deleteAction}
-              </button>
-            </div>
-          )}
-
-          {isCreating && (
-            <CreateCollectionForm
-              isSaving={isSaving}
-              error={error}
-              onSubmit={handleCreate}
-              onClearError={() => setError("")}
-              onCancel={cancelCreate}
-            />
-          )}
-
-          {isRenaming && (
-            <RenameCollectionForm
-              key={selectedCollection.id}
-              initialName={selectedCollection.name}
-              isSaving={isSaving}
-              error={error}
-              onSubmit={handleRename}
-              onClearError={() => setError("")}
-              onCancel={resetActionForms}
-            />
-          )}
-
-          {error && !isRenaming && !isCreating && <p role="alert">{error}</p>}
 
           <p class="collection-points-count">
             {collectionStrings.pointsCount(selectedCollection.points.length)}
           </p>
         </section>
       )}
-
     </section>
   );
 }

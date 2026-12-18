@@ -1,5 +1,5 @@
 import { render } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { createCollection } from "./js/lib/collection.js";
 import { createCollectionStorage } from "./js/lib/storage.js";
 import { commonStrings } from "./js/strings/strings.js";
@@ -16,6 +16,15 @@ function App({ storage }) {
     selectedCollectionId: null,
     error: null,
   });
+  const selectionSaveQueue = useRef(Promise.resolve());
+
+  function saveSelectedCollection(id) {
+    selectionSaveQueue.current = selectionSaveQueue.current
+      .catch(() => {})
+      .then(() => storage.saveSetting(SELECTED_COLLECTION_SETTING, id));
+
+    return selectionSaveQueue.current;
+  }
 
   useEffect(() => {
     let isCurrent = true;
@@ -50,9 +59,7 @@ function App({ storage }) {
         });
 
         if (selectedCollectionId !== savedSelectedId) {
-          storage
-            .saveSetting(SELECTED_COLLECTION_SETTING, selectedCollectionId)
-            .catch(() => {});
+          saveSelectedCollection(selectedCollectionId).catch(() => {});
         }
       })
       .catch((error) => {
@@ -72,7 +79,7 @@ function App({ storage }) {
 
   function selectCollection(id) {
     setState((current) => ({ ...current, selectedCollectionId: id }));
-    storage.saveSetting(SELECTED_COLLECTION_SETTING, id).catch(() => {});
+    return saveSelectedCollection(id);
   }
 
   if (state.status === "loading") {
@@ -86,25 +93,15 @@ function App({ storage }) {
       storage={storage}
       selectedCollectionId={state.selectedCollectionId}
       onCollectionsChange={(collections) => {
-        const selectedCollectionId = collections.some(
-          ({ id }) => id === state.selectedCollectionId,
-        )
-          ? state.selectedCollectionId
-          : (collections[0]?.id ?? null);
-
         setState((current) => ({
           ...current,
           collections,
-          selectedCollectionId,
+          selectedCollectionId: collections.some(
+            ({ id }) => id === current.selectedCollectionId,
+          )
+            ? current.selectedCollectionId
+            : (collections[0]?.id ?? null),
         }));
-
-        if (selectedCollectionId === null) {
-          storage.deleteSetting(SELECTED_COLLECTION_SETTING).catch(() => {});
-        } else {
-          storage
-            .saveSetting(SELECTED_COLLECTION_SETTING, selectedCollectionId)
-            .catch(() => {});
-        }
       }}
       onSelectCollection={selectCollection}
     />
