@@ -134,3 +134,229 @@ textarea {
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
+
+
+#app {
+  display: flex;
+  min-height: 100vh;
+  min-height: 100svh;
+  flex-direction: column;
+  padding: clamp(0.75rem, 2vw, 1.5rem);
+}
+
+#app > h1 {
+  margin-block: 0 0.75rem;
+}
+
+.collections {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.selected-collection {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.collection-points-count {
+  flex: 0 0 auto;
+}
+
+.point-plot {
+  display: flex;
+  flex: 1;
+  min-height: clamp(24rem, 62svh, 56rem);
+  flex-direction: column;
+  margin-block-start: 0.75rem;
+}
+
+.point-plot-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block-end: 0.5rem;
+}
+
+.point-plot-heading h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.point-plot-surface {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, CanvasText 24%, transparent);
+  border-radius: 0.75rem;
+  background:
+    radial-gradient(circle, color-mix(in srgb, CanvasText 16%, transparent) 1px, transparent 1px);
+  background-size: 22px 22px;
+  background-color: Canvas;
+}
+
+.point-plot-toolbar {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 0.75rem;
+  inset-inline-end: 0.75rem;
+  display: flex;
+  gap: 0.375rem;
+}
+
+.point-plot-toolbar button {
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  border: 1px solid color-mix(in srgb, CanvasText 24%, transparent);
+  border-radius: 0.5rem;
+  background: Canvas;
+  color: CanvasText;
+  cursor: pointer;
+}
+
+.point-plot-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 24rem;
+  touch-action: none;
+  user-select: none;
+}
+
+.point-plot-empty {
+  display: grid;
+  flex: 1;
+  align-content: center;
+  justify-items: center;
+  gap: 0.5rem;
+  color: color-mix(in srgb, CanvasText 68%, transparent);
+  text-align: center;
+}
+
+.point-plot-marker {
+  cursor: pointer;
+  outline: none;
+}
+
+.point-marker-hit-area {
+  fill: transparent;
+  stroke: transparent;
+}
+
+.point-marker {
+  fill: Canvas;
+  stroke: CanvasText;
+  stroke-width: 3;
+}
+
+.point-plot-marker.latest-point .point-marker {
+  fill: CanvasText;
+  stroke: Canvas;
+  stroke-width: 4;
+}
+
+.point-plot-marker.selected-point .point-marker {
+  stroke: #0b78d0;
+  stroke-width: 6;
+}
+
+.point-plot-marker:focus .point-marker,
+.point-plot-marker:hover .point-marker {
+  stroke: #0b78d0;
+  stroke-width: 5;
+}
+
+.point-label {
+  fill: CanvasText;
+  font-size: 20px;
+  font-weight: 650;
+  paint-order: stroke;
+  stroke: Canvas;
+  stroke-linejoin: round;
+  stroke-width: 5px;
+  pointer-events: none;
+}
+
+.point-plot-help {
+  margin-block: 0.5rem 0;
+  color: color-mix(in srgb, CanvasText 68%, transparent);
+  font-size: 0.875rem;
+}
+
+.selected-point-panel {
+  display: grid;
+  gap: 0.5rem;
+  margin-block-start: 0.75rem;
+  padding: 0.875rem;
+  border: 1px solid color-mix(in srgb, CanvasText 30%, transparent);
+  border-radius: 0.75rem;
+}
+
+.selected-point-panel h2,
+.selected-point-panel p {
+  margin: 0;
+}
+
+.point-rename-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.point-rename-form label {
+  flex: 0 0 100%;
+}
+
+.point-rename-form input {
+  min-width: 0;
+  flex: 1;
+}
+
+.point-delete-confirmation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.point-delete-confirmation p {
+  flex: 0 0 100%;
+}
+
+@media (max-width: 600px) {
+  #app {
+    padding: 0.75rem;
+  }
+
+  .point-plot {
+    min-height: 55svh;
+  }
+
+  .point-plot-canvas {
+    min-height: 55svh;
+  }
+
+  .point-plot-toolbar button {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+}
+
+
+.selected-point-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.selected-point-heading button {
+  flex: 0 0 auto;
+}

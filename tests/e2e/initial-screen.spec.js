@@ -524,7 +524,7 @@ test("reports invalid coordinates and does not add a point", async ({ page }) =>
   });
 
   await page.goto("/");
-  await expect(page.getByRole("status")).toHaveText("The GPS reading is invalid.");
+  await expect(page.locator(".gps-status")).toHaveText("The GPS reading is invalid.");
   await expect(page.getByRole("button", { name: "Add point" })).toBeDisabled();
   await expect(page.getByText("0 points are in this collection")).toBeVisible();
 });
@@ -549,3 +549,58 @@ test("reports when geolocation is unavailable", async ({ page }) => {
   await expect(page.getByText("0 points are in this collection")).toBeVisible();
 });
 
+
+
+test("shows an empty responsive point plot before points are captured", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("region", { name: "Point visualization" })).toBeVisible();
+  await expect(page.getByText("No points yet")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Zoom in" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Fit all" })).toBeVisible();
+});
+
+test("plots captured points, reports nearest distance, and supports point actions", async ({ page }) => {
+  await page.addInitScript(() => {
+    let successCallback;
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: {
+        watchPosition(success) {
+          successCallback = success;
+          success({ coords: { latitude: 23.8, longitude: 90.4 } });
+          window.__updateGps = (latitude, longitude) =>
+            successCallback({ coords: { latitude, longitude } });
+          return 1;
+        },
+        clearWatch() {},
+      },
+    });
+  });
+
+  await page.goto("/");
+  await expect(page.getByText("Latitude: 23.800000")).toBeVisible();
+  await page.getByRole("button", { name: "Add point" }).click();
+  await expect(page.getByRole("button", { name: /Select P1/ })).toBeVisible();
+
+  await page.evaluate(() => window.__updateGps(23.8001, 90.4));
+  await expect(page.getByText("Latitude: 23.800100")).toBeVisible();
+  await page.getByRole("button", { name: "Add point" }).click();
+
+  await expect(page.getByRole("button", { name: /Select P2/ })).toBeVisible();
+  await expect(page.locator(".point-feedback")).toContainText("Nearest point: P1");
+  await expect(page.locator(".point-feedback")).toContainText("11.1 m");
+
+  await page.getByRole("button", { name: /Select P1/ }).click();
+  await expect(page.getByRole("region", { name: "Selected point" })).toContainText("P1");
+  await page.getByLabel("Point name").fill("Boundary A");
+  await page.getByRole("button", { name: "Rename point" }).click();
+
+  await expect(page.getByRole("button", { name: /Select Boundary A/ })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Selected point" })).toContainText("Boundary A");
+
+  await page.getByRole("button", { name: "Delete point" }).click();
+  await page.getByRole("button", { name: "Confirm delete Boundary A" }).click();
+  await expect(page.getByRole("button", { name: /Select Boundary A/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Select P2/ })).toBeVisible();
+  await expect(page.getByText("1 point is in this collection")).toBeVisible();
+});
