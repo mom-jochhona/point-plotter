@@ -3,6 +3,7 @@ import preact from "@preact/preset-vite";
 
 export default defineConfig({
   root: "app",
+  base: "/point-plotter/",
   publicDir: "../public",
   plugins: [preact()],
   build: {
