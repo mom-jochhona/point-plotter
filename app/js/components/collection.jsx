@@ -535,7 +535,7 @@ export function Collections({
                         selectedCollection.name,
                       )}
                       value={selectedCollection.id}
-                      disabled={isSaving || isAddingPoint}
+                      disabled={isSaving || isAddingPoint || trackingStatus !== "idle"}
                       onChange={(event) =>
                         onSelectCollection(Number(event.currentTarget.value))
                       }
@@ -702,7 +702,7 @@ export function Collections({
               type="button"
               class="add-point-button"
               aria-label="Add point"
-              disabled={gps.status !== "available" || !gps.coordinates || isAddingPoint || isSaving}
+              disabled={gps.status !== "available" || !gps.coordinates || isAddingPoint || isSaving || trackingStatus !== "idle"}
               onClick={handleAddPoint}
             >
               {isAddingPoint ? "Adding…" : "Add point"}
@@ -726,7 +726,7 @@ export function Collections({
             </div>
             <div class="tracking-actions">
               {trackingStatus === "idle" ? (
-                <button type="button" onClick={() => startTracking()} disabled={!selectedCollection || isSaving || isAddingPoint || !Number.isFinite(Number(trackingInterval)) || Number(trackingInterval) <= 0}>
+                <button type="button" onClick={() => startTracking()} disabled={!selectedCollection || isSaving || isAddingPoint || !Number.isFinite(Number(trackingInterval)) || Number(trackingInterval) <= 0 || Number(trackingInterval) > 100}>
                   Start tracking
                 </button>
               ) : trackingStatus === "running" ? (
