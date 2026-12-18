@@ -45,6 +45,94 @@ export function PointPlot({
   );
   const plottedPoints = effectiveMode === "live" ? livePoints : fitPoints;
 
+  function exportSvg() {
+    const namespace = "http://www.w3.org/2000/svg";
+    const createElement = (name, attributes = {}) => {
+      const element = document.createElementNS(namespace, name);
+      Object.entries(attributes).forEach(([key, value]) => {
+        element.setAttribute(key, String(value));
+      });
+      return element;
+    };
+
+    const svg = createElement("svg", {
+      xmlns: namespace,
+      width: WIDTH,
+      height: HEIGHT,
+      viewBox: `0 0 ${WIDTH} ${HEIGHT}`,
+    });
+    const title = createElement("title");
+    title.textContent = `Point plot for ${collectionName}`;
+    svg.append(title);
+
+    const defs = createElement("defs");
+    const pattern = createElement("pattern", {
+      id: "plot-grid",
+      width: 22,
+      height: 22,
+      patternUnits: "userSpaceOnUse",
+    });
+    pattern.append(createElement("circle", {
+      cx: 1, cy: 1, r: 1, fill: "#a0a0a0", "fill-opacity": ".35",
+    }));
+    defs.append(pattern);
+    const styles = createElement("style");
+    styles.textContent = `
+      .point-marker { fill: #ffffff; stroke: #202020; stroke-width: 3; }
+      .latest-point .point-marker { fill: #202020; stroke: #ffffff; stroke-width: 4; }
+      .selected-point .point-marker { stroke: #0b78d0; stroke-width: 6; }
+      .point-label { fill: #202020; font: 650 20px system-ui, sans-serif; paint-order: stroke; stroke: #ffffff; stroke-linejoin: round; stroke-width: 5px; }
+    `;
+    defs.append(styles);
+    svg.append(defs);
+
+    svg.append(createElement("rect", {
+      x: 0, y: 0, width: WIDTH, height: HEIGHT,
+      fill: "#ffffff", stroke: "#d0d0d0", "stroke-width": 2,
+    }));
+    svg.append(createElement("rect", {
+      x: 0, y: 0, width: WIDTH, height: HEIGHT, fill: "url(#plot-grid)",
+    }));
+
+    // Always export the complete collection, independent of the on-screen view.
+    fitPoints.forEach((point, index) => {
+      const isLatest = index === points.length - 1;
+      const isSelected = point.name === selectedPointName;
+      const marker = createElement("g", {
+        class: `point-plot-marker${isLatest ? " latest-point" : ""}${isSelected ? " selected-point" : ""}`,
+      });
+      marker.append(createElement("circle", {
+        class: "point-marker",
+        cx: point.x,
+        cy: point.y,
+        r: isLatest ? 13 : 10,
+      }));
+      const label = createElement("text", {
+        class: "point-label",
+        x: point.x + 18,
+        y: point.y - 15,
+      });
+      label.textContent = point.name;
+      marker.append(label);
+      const pointTitle = createElement("title");
+      pointTitle.textContent = `${point.name}: ${point.latitude.toFixed(6)}, ${point.longitude.toFixed(6)}`;
+      marker.append(pointTitle);
+      svg.append(marker);
+    });
+
+    const serialized = new XMLSerializer().serializeToString(svg);
+    const blob = new Blob([serialized], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    const safeName = collectionName.trim().replace(/[^a-z0-9-_]+/gi, "-").replace(/^-|-$/g, "") || "collection";
+    anchor.href = url;
+    anchor.download = `${safeName}-points.svg`;
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   const pointSignature = points
     .map(({ name, latitude, longitude }) => `${name}:${latitude}:${longitude}`)
     .join("|");
@@ -110,6 +198,7 @@ export function PointPlot({
           >Fit all</button>
           <button type="button" aria-label="Zoom in" onClick={zoomIn}>+</button>
           <button type="button" aria-label="Zoom out" onClick={zoomOut}>−</button>
+          <button type="button" onClick={exportSvg} disabled={points.length === 0}>Export SVG</button>
         </div>
         <svg
           ref={svgRef}
