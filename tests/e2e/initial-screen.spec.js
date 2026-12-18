@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "./coverage.fixture.js";
 
 test("shows a loading indicator while collections are being retrieved", async ({
@@ -674,4 +675,45 @@ test("disables point capture when GPS becomes unavailable after a valid reading"
     "true",
   );
   await expect(page.getByText("0 points are in this collection")).toBeVisible();
+});
+
+
+test("exports the complete fitted collection plot regardless of the current view", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: {
+        watchPosition(success) {
+          success({ coords: { latitude: 23.8, longitude: 90.4 } });
+          return 1;
+        },
+        clearWatch() {},
+      },
+    });
+  });
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Add point" }).click();
+  await expect(page.getByRole("button", { name: /Select P1/ })).toBeVisible();
+
+  let firstExport;
+  for (const mode of ["Live", "Fit all"]) {
+    await page.getByRole("button", { name: mode }).click();
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Export SVG" }).click();
+    const download = await downloadPromise;
+
+    expect(download.suggestedFilename()).toBe("Default-points.svg");
+    const svg = await readFile(await download.path(), "utf8");
+    expect(svg).toContain('<svg');
+    expect(svg).toContain("Point plot for Default");
+    expect(svg).toContain(">P1</text>");
+    expect(svg).toContain("plot-grid");
+    expect(svg).toContain('viewBox="0 0 1000 600"');
+    expect(svg).not.toContain("Zoom in");
+    expect(svg).not.toContain("Export SVG");
+    expect(svg).not.toContain("current-position-crosshair");
+    if (firstExport) expect(svg).toBe(firstExport);
+    firstExport = svg;
+  }
 });
