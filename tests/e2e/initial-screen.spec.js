@@ -97,7 +97,7 @@ test("rejects a duplicate collection name regardless of capitalisation", async (
   await createCollection(page, "Dokhin Hawa Plantation");
   await openCreateCollection(page);
   await page.getByLabel("Collection name").fill("DOKHIN HAWA PLANTATION");
-  await page.getByRole("button", { name: "Add" }).click();
+  await page.getByRole("button", { name: "Add", exact: true }).click();
   await expect(page.getByRole("alert")).toHaveCount(1);
   await expect(page.getByRole("alert")).toHaveText(
     "A collection with this name already exists.",
@@ -111,7 +111,7 @@ test("allows switching between existing collections", async ({ page }) => {
   await createCollection(page, "Dokhin Hawa Plantation");
   await openCreateCollection(page);
   await page.getByLabel("Collection name").fill("PiyalBithi Plantation");
-  await page.getByRole("button", { name: "Add" }).click();
+  await page.getByRole("button", { name: "Add", exact: true }).click();
 
   const collectionSelect = page.locator("#collection-select");
   await expect(collectionSelect).toHaveValue("3");
@@ -216,7 +216,7 @@ async function createCollection(page, name) {
   ).toBeVisible();
   await openCreateCollection(page);
   await page.getByLabel("Collection name").fill(name);
-  await page.getByRole("button", { name: "Add" }).click();
+  await page.getByRole("button", { name: "Add", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Collection actions" }),
   ).toHaveAttribute("aria-expanded", "false");
@@ -249,7 +249,7 @@ test("rejects renaming a collection to another collection's name", async ({
   await createCollection(page, "Dokhin Hawa Plantation");
   await openCreateCollection(page);
   await page.getByLabel("Collection name").fill("PiyalBithi Plantation");
-  await page.getByRole("button", { name: "Add" }).click();
+  await page.getByRole("button", { name: "Add", exact: true }).click();
 
   await page.getByRole("button", { name: "Collection actions" }).click();
   await page.getByRole("button", { name: "Rename collection" }).click();
@@ -267,7 +267,7 @@ test("deletes the selected collection and selects a remaining collection", async
   await createCollection(page, "Dokhin Hawa Plantation");
   await openCreateCollection(page);
   await page.getByLabel("Collection name").fill("PiyalBithi Plantation");
-  await page.getByRole("button", { name: "Add" }).click();
+  await page.getByRole("button", { name: "Add", exact: true }).click();
 
   await page.getByRole("button", { name: "Collection actions" }).click();
   await page.getByRole("button", { name: "Delete collection" }).click();
@@ -288,7 +288,7 @@ test("restores the last selected collection after reloading", async ({
   await createCollection(page, "Dokhin Hawa Plantation");
   await openCreateCollection(page);
   await page.getByLabel("Collection name").fill("PiyalBithi Plantation");
-  await page.getByRole("button", { name: "Add" }).click();
+  await page.getByRole("button", { name: "Add", exact: true }).click();
 
   // Wait for the asynchronous create workflow to finish selecting the new collection.
   await expect(
@@ -325,7 +325,7 @@ test("falls back to a remaining collection when the saved selection was deleted"
   await createCollection(page, "Dokhin Hawa Plantation");
   await openCreateCollection(page);
   await page.getByLabel("Collection name").fill("PiyalBithi Plantation");
-  await page.getByRole("button", { name: "Add" }).click();
+  await page.getByRole("button", { name: "Add", exact: true }).click();
 
   await page.getByRole("button", { name: "Collection actions" }).click();
   await page.getByRole("button", { name: "Delete collection" }).click();
@@ -371,3 +371,181 @@ async function readSetting(page, key) {
     key,
   );
 }
+
+test("adds the currently displayed GPS coordinates to the selected collection", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: {
+        watchPosition(success) {
+          success({
+            coords: {
+              latitude: 23.8103,
+              longitude: 90.4125,
+            },
+          });
+          return 1;
+        },
+        clearWatch() {},
+      },
+    });
+  });
+
+  await page.goto("/");
+
+  await expect(page.getByText("GPS available")).toBeVisible();
+  await expect(page.getByText("Latitude: 23.810300")).toBeVisible();
+  await expect(page.getByText("Longitude: 90.412500")).toBeVisible();
+
+  await page.getByRole("button", { name: "Add point" }).click();
+
+  await expect(page.locator(".point-feedback")).toContainText("Added P1 to Default");
+  await expect(page.locator(".point-feedback")).toContainText("Latitude: 23.810300");
+  await expect(page.locator(".point-feedback")).toContainText("Longitude: 90.412500");
+  await expect(page.getByText("1 point is in this collection")).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByText("1 point is in this collection")).toBeVisible();
+});
+
+test("adds the latest displayed GPS update and ignores repeated clicks while saving", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: {
+        watchPosition(success) {
+          success({ coords: { latitude: 23.8, longitude: 90.4 } });
+          setTimeout(() => success({ coords: { latitude: 24.1, longitude: 91.2 } }), 100);
+          return 1;
+        },
+        clearWatch() {},
+      },
+    });
+  });
+
+  await page.goto("/");
+  await expect(page.getByText("Latitude: 23.800000")).toBeVisible();
+  await expect(page.getByText("Latitude: 24.100000")).toBeVisible();
+
+  const addButton = page.getByRole("button", { name: "Add point" });
+  // Dispatch both clicks synchronously so the second reaches the handler
+  // while the first save is pending, independent of IndexedDB timing.
+  await addButton.evaluate((button) => {
+    button.click();
+    button.click();
+  });
+
+  await expect(page.locator(".point-feedback")).toContainText("Added P1 to Default");
+  await expect(page.locator(".point-feedback")).toContainText("Latitude: 24.100000");
+  await expect(page.locator(".point-feedback")).toContainText("Longitude: 91.200000");
+  await expect(page.getByText("1 point is in this collection")).toBeVisible();
+
+  const savedPoints = await page.evaluate(
+    () =>
+      new Promise((resolve, reject) => {
+        const request = indexedDB.open("point-plotter");
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const database = request.result;
+          const transaction = database.transaction("collections", "readonly");
+          const collectionRequest = transaction.objectStore("collections").getAll();
+          collectionRequest.onsuccess = () => {
+            const collection = collectionRequest.result.find(({ name }) => name === "Default");
+            resolve(collection?.points ?? []);
+          };
+          collectionRequest.onerror = () => reject(collectionRequest.error);
+          transaction.oncomplete = () => database.close();
+        };
+      }),
+  );
+
+  expect(savedPoints).toHaveLength(1);
+  expect(savedPoints[0]).toMatchObject({ name: "P1", latitude: 24.1, longitude: 91.2 });
+});
+
+test("clears point feedback when switching collections", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: {
+        watchPosition(success) {
+          success({ coords: { latitude: 23.8, longitude: 90.4 } });
+          return 1;
+        },
+        clearWatch() {},
+      },
+    });
+  });
+  await createCollection(page, "Second collection");
+  await page.locator("#collection-select").selectOption({ label: "Default" });
+
+  await page.getByRole("button", { name: "Add point" }).click();
+  await expect(page.locator(".point-feedback")).toContainText("Added P1 to Default");
+
+  await page.locator("#collection-select").selectOption({ label: "Second collection" });
+  await expect(page.locator(".gps-status")).toHaveText("GPS available");
+  await expect(page.getByText(/Added P1 to Default/)).toHaveCount(0);
+});
+
+test("shows a clear error when GPS permission is denied", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: {
+        watchPosition(success, failure) {
+          failure(Object.assign(new Error("Permission denied"), { code: 1 }));
+          return 1;
+        },
+        clearWatch() {},
+      },
+    });
+  });
+
+  await page.goto("/");
+  await expect(page.getByText("Location permission was denied.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add point" })).toBeDisabled();
+  await expect(page.getByText("0 points are in this collection")).toBeVisible();
+});
+
+test("reports invalid coordinates and does not add a point", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: {
+        watchPosition(success) {
+          success({ coords: { latitude: 91, longitude: 181 } });
+          return 1;
+        },
+        clearWatch() {},
+      },
+    });
+  });
+
+  await page.goto("/");
+  await expect(page.getByRole("status")).toHaveText("The GPS reading is invalid.");
+  await expect(page.getByRole("button", { name: "Add point" })).toBeDisabled();
+  await expect(page.getByText("0 points are in this collection")).toBeVisible();
+});
+
+test("reports when geolocation is unavailable", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: {
+        watchPosition(success, failure) {
+          failure(Object.assign(new Error("Position unavailable"), { code: 2 }));
+          return 1;
+        },
+        clearWatch() {},
+      },
+    });
+  });
+
+  await page.goto("/");
+  await expect(page.getByText("GPS position is unavailable.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add point" })).toBeDisabled();
+  await expect(page.getByText("0 points are in this collection")).toBeVisible();
+});
+

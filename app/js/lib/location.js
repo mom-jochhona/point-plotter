@@ -1,26 +1,54 @@
 /**
- * Requests the device's current GPS position once.
+ * Converts a browser position into validated latitude and longitude values.
  *
- * This function only requests a position when called. It does not watch the
- * device location or start background collection.
- *
- * @param {{geolocation?: Geolocation}} [options] - Optional geolocation provider.
- * @returns {Promise<{latitude: number, longitude: number}>} The current coordinates.
- * @throws {Error} If geolocation is unavailable or the position request fails.
+ * @param {GeolocationPosition} position - Browser geolocation result.
+ * @returns {{latitude: number, longitude: number}} Valid GPS coordinates.
+ * @throws {TypeError} If the coordinates are invalid.
  */
-export function getCurrentPosition({
-  geolocation = globalThis.navigator?.geolocation,
-} = {}) {
-  if (!geolocation?.getCurrentPosition) {
-    return Promise.reject(new Error("Geolocation is not available"));
+function getCoordinates(position) {
+  const { latitude, longitude } = position?.coords ?? {};
+
+  if (
+    !Number.isFinite(latitude) ||
+    !Number.isFinite(longitude) ||
+    latitude < -90 ||
+    latitude > 90 ||
+    longitude < -180 ||
+    longitude > 180
+  ) {
+    throw new TypeError("The GPS reading contains invalid coordinates");
   }
 
-  return new Promise((resolve, reject) => {
-    geolocation.getCurrentPosition(({ coords }) => {
-      resolve({
-        latitude: coords.latitude,
-        longitude: coords.longitude,
-      });
-    }, reject);
-  });
+  return { latitude, longitude };
+}
+
+/**
+ * Watches device location for display purposes only.
+ *
+ * @param {{onSuccess: (coordinates: {latitude: number, longitude: number}) => void, onError: (error: Error) => void, geolocation?: Geolocation}} options
+ * @returns {() => void} Stops watching the device location.
+ */
+export function watchCurrentPosition({
+  onSuccess,
+  onError,
+  geolocation = globalThis.navigator?.geolocation,
+}) {
+  if (!geolocation?.watchPosition) {
+    onError(new Error("Geolocation is not available"));
+    return () => {};
+  }
+
+  const watchId = geolocation.watchPosition(
+    (position) => {
+      try {
+        onSuccess(getCoordinates(position));
+      } catch (error) {
+        onError(error);
+      }
+    },
+    onError,
+    { enableHighAccuracy: true, maximumAge: 1000, timeout: 60000 },
+  );
+
+  return () => geolocation.clearWatch(watchId);
 }

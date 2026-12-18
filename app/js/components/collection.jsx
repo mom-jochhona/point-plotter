@@ -1,8 +1,31 @@
-import { useLayoutEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { watchCurrentPosition } from "../lib/location.js";
+import { addPoint } from "../lib/points.js";
 import { createCollection } from "../lib/collection.js";
 import { collectionStrings } from "../strings/strings.js";
 import { CreateCollectionForm } from "./create-collection-form.jsx";
 import { RenameCollectionForm } from "./rename-collection-form.jsx";
+
+
+function formatCoordinate(value) {
+  return Number.isFinite(value) ? value.toFixed(6) : "—";
+}
+
+function getLocationError(error) {
+  if (error instanceof TypeError) return "The GPS reading is invalid.";
+  switch (error?.code) {
+    case 1:
+      return "Location permission was denied.";
+    case 2:
+      return "GPS position is unavailable.";
+    case 3:
+      return "GPS request timed out. Try again.";
+    default:
+      return error?.message === "Geolocation is not available"
+        ? "GPS is not available on this device."
+        : "Could not get a GPS position. Try again.";
+  }
+}
 
 export function validateCollectionName(
   name,
@@ -38,8 +61,31 @@ export function Collections({
   const [isSaving, setIsSaving] = useState(false);
   const [isActionsOpen, setIsActionsOpen] = useState(false);
   const [expandedAction, setExpandedAction] = useState(null);
+  const [gps, setGps] = useState({ status: "locating", coordinates: null, error: "" });
+  const [isAddingPoint, setIsAddingPoint] = useState(false);
+  const [pointFeedback, setPointFeedback] = useState(null);
+  const addPointLock = useRef(false);
   const actionsPanelRef = useRef(null);
   const actionsTriggerRef = useRef(null);
+
+  useEffect(() => {
+    const stopWatching = watchCurrentPosition({
+      onSuccess: (coordinates) =>
+        setGps({ status: "available", coordinates, error: "" }),
+      onError: (error) =>
+        setGps((current) => ({
+          ...current,
+          status: "unavailable",
+          error: getLocationError(error),
+        })),
+    });
+
+    return stopWatching;
+  }, []);
+
+  useEffect(() => {
+    setPointFeedback(null);
+  }, [selectedCollectionId]);
 
   useLayoutEffect(() => {
     if (!isActionsOpen) return undefined;
@@ -74,6 +120,49 @@ export function Collections({
     collections.find(({ id }) => id === selectedCollectionId) ??
     collections[0] ??
     null;
+
+  async function handleAddPoint() {
+    if (!selectedCollection || !gps.coordinates || isSaving || addPointLock.current) {
+      return;
+    }
+
+    // Save the exact coordinates currently displayed in the live GPS panel.
+    const coordinates = gps.coordinates;
+    addPointLock.current = true;
+    setIsActionsOpen(false);
+    setExpandedAction(null);
+    setIsAddingPoint(true);
+    setPointFeedback(null);
+
+    try {
+      const currentCollection = await storage.getCollection(selectedCollection.id);
+      if (!currentCollection) {
+        throw new Error("The selected collection no longer exists.");
+      }
+      const updatedCollection = {
+        ...currentCollection,
+        points: addPoint(currentCollection.points, coordinates),
+      };
+      await storage.saveCollection(updatedCollection);
+      const addedPoint = updatedCollection.points.at(-1);
+      onCollectionsChange(
+        collections.map((collection) =>
+          collection.id === updatedCollection.id ? updatedCollection : collection,
+        ),
+      );
+      setPointFeedback({ point: addedPoint, collectionName: selectedCollection.name });
+    } catch (error) {
+      setPointFeedback({
+        error:
+          error.message === "The selected collection no longer exists."
+            ? error.message
+            : "Could not save the point. Try again.",
+      });
+    } finally {
+      addPointLock.current = false;
+      setIsAddingPoint(false);
+    }
+  }
 
   function closeExpandedAction() {
     setExpandedAction(null);
@@ -189,6 +278,7 @@ export function Collections({
                         selectedCollection.name,
                       )}
                       value={selectedCollection.id}
+                      disabled={isSaving || isAddingPoint}
                       onChange={(event) =>
                         onSelectCollection(Number(event.currentTarget.value))
                       }
@@ -215,7 +305,7 @@ export function Collections({
                 aria-label={collectionStrings.actionsLabel}
                 aria-expanded={isActionsOpen}
                 aria-controls="collection-actions-panel"
-                disabled={isSaving}
+                disabled={isSaving || isAddingPoint}
                 onClick={() => {
                   setIsActionsOpen((open) => !open);
                   setExpandedAction(null);
@@ -239,7 +329,7 @@ export function Collections({
                     class="collection-action-trigger"
                     aria-expanded={expandedAction === "create"}
                     aria-controls="create-collection-panel"
-                    disabled={isSaving}
+                    disabled={isSaving || isAddingPoint}
                     onClick={() => toggleAction("create")}
                   >
                     {collectionStrings.createAction}
@@ -339,9 +429,42 @@ export function Collections({
             )}
           </div>
 
-          <p class="collection-points-count">
+          <div class="gps-capture" aria-label="GPS point capture">
+            <div class="gps-coordinates" aria-live="polite">
+              <span class="gps-status" role="status">
+                {gps.status === "locating"
+                  ? "Locating…"
+                  : gps.status === "available"
+                    ? "GPS available"
+                    : gps.error}
+              </span>
+              <span>Latitude: {formatCoordinate(gps.coordinates?.latitude)}</span>
+              <span>Longitude: {formatCoordinate(gps.coordinates?.longitude)}</span>
+            </div>
+            <button
+              type="button"
+              class="add-point-button"
+              aria-label="Add point"
+              disabled={!gps.coordinates || isAddingPoint || isSaving}
+              onClick={handleAddPoint}
+            >
+              {isAddingPoint ? "Adding…" : "Add point"}
+            </button>
+          </div>
+
+          <p class="collection-points-count" aria-live="polite">
             {collectionStrings.pointsCount(selectedCollection.points.length)}
           </p>
+          {pointFeedback?.point && (
+            <div class="point-feedback" role="status" aria-live="polite">
+              <strong>
+                Added {pointFeedback.point.name} to {pointFeedback.collectionName}
+              </strong>
+              <span>Latitude: {formatCoordinate(pointFeedback.point.latitude)}</span>
+              <span>Longitude: {formatCoordinate(pointFeedback.point.longitude)}</span>
+            </div>
+          )}
+          {pointFeedback?.error && <p role="alert">{pointFeedback.error}</p>}
         </section>
       )}
     </section>

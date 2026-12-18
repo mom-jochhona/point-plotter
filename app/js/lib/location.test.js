@@ -1,88 +1,67 @@
 import { describe, expect, it, vi } from "vitest";
-import { getCurrentPosition } from "./location.js";
+import { getCurrentPosition, watchCurrentPosition } from "./location.js";
 
-describe("getCurrentPosition", () => {
-  it("requests the current position when explicitly called", async () => {
-    const position = {
-      coords: { latitude: 23.8103, longitude: 90.4125 },
-    };
+describe("watchCurrentPosition", () => {
+  it("reports each valid location update and can stop watching", () => {
+    let success;
     const geolocation = {
-      getCurrentPosition: vi.fn((success) => success(position)),
+      watchPosition: vi.fn((onSuccess) => {
+        success = onSuccess;
+        return 42;
+      }),
+      clearWatch: vi.fn(),
     };
+    const onSuccess = vi.fn();
+    const onError = vi.fn();
 
-    await getCurrentPosition({ geolocation });
+    const stopWatching = watchCurrentPosition({
+      geolocation,
+      onSuccess,
+      onError,
+    });
 
-    expect(geolocation.getCurrentPosition).toHaveBeenCalledOnce();
-    expect(geolocation.getCurrentPosition).toHaveBeenCalledWith(
+    expect(geolocation.watchPosition).toHaveBeenCalledWith(
       expect.any(Function),
       expect.any(Function),
+      { enableHighAccuracy: true, maximumAge: 1000, timeout: 60000 },
     );
+
+    success({ coords: { latitude: 23.8, longitude: 90.4 } });
+    expect(onSuccess).toHaveBeenCalledWith({ latitude: 23.8, longitude: 90.4 });
+    expect(onError).not.toHaveBeenCalled();
+
+    stopWatching();
+    expect(geolocation.clearWatch).toHaveBeenCalledWith(42);
   });
 
-  it("returns the latitude and longitude from the current position", async () => {
+  it("reports invalid coordinates as an error", () => {
+    let success;
     const geolocation = {
-      getCurrentPosition: vi.fn((success) =>
-        success({
-          coords: { latitude: 23.8103, longitude: 90.4125 },
-        }),
-      ),
+      watchPosition: vi.fn((onSuccess) => {
+        success = onSuccess;
+        return 7;
+      }),
+      clearWatch: vi.fn(),
     };
+    const onError = vi.fn();
 
-    await expect(getCurrentPosition({ geolocation })).resolves.toEqual({
-      latitude: 23.8103,
-      longitude: 90.4125,
+    watchCurrentPosition({ geolocation, onSuccess: vi.fn(), onError });
+    success({ coords: { latitude: 91, longitude: 0 } });
+
+    expect(onError).toHaveBeenCalledWith(expect.any(TypeError));
+  });
+
+  it("reports unavailable geolocation", () => {
+    const onError = vi.fn();
+    const stopWatching = watchCurrentPosition({
+      geolocation: undefined,
+      onSuccess: vi.fn(),
+      onError,
     });
-  });
 
-  it("rejects when location permission is denied", async () => {
-    const error = Object.assign(new Error("Permission denied"), { code: 1 });
-    const geolocation = {
-      getCurrentPosition: vi.fn((_, failure) => failure(error)),
-    };
-
-    await expect(getCurrentPosition({ geolocation })).rejects.toBe(error);
-  });
-
-  it("rejects when the position is unavailable", async () => {
-    const error = Object.assign(new Error("Position unavailable"), {
-      code: 2,
-    });
-    const geolocation = {
-      getCurrentPosition: vi.fn((_, failure) => failure(error)),
-    };
-
-    await expect(getCurrentPosition({ geolocation })).rejects.toBe(error);
-  });
-
-  it("rejects when the location request fails", async () => {
-    const error = Object.assign(new Error("Location request timed out"), {
-      code: 3,
-    });
-    const geolocation = {
-      getCurrentPosition: vi.fn((_, failure) => failure(error)),
-    };
-
-    await expect(getCurrentPosition({ geolocation })).rejects.toBe(error);
-  });
-
-  it("rejects when geolocation is unavailable in the environment", async () => {
-    await expect(
-      getCurrentPosition({ geolocation: undefined }),
-    ).rejects.toThrow("Geolocation is not available");
-  });
-
-  it("does not use continuous position watching", async () => {
-    const geolocation = {
-      getCurrentPosition: vi.fn((success) =>
-        success({
-          coords: { latitude: 23.8103, longitude: 90.4125 },
-        }),
-      ),
-      watchPosition: vi.fn(),
-    };
-
-    await getCurrentPosition({ geolocation });
-
-    expect(geolocation.watchPosition).not.toHaveBeenCalled();
+    expect(onError).toHaveBeenCalledWith(
+      expect.objectContaining({ message: "Geolocation is not available" }),
+    );
+    expect(stopWatching).toBeTypeOf("function");
   });
 });
