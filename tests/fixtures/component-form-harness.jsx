@@ -1,7 +1,6 @@
 import { render } from "preact";
 import { useState } from "preact/hooks";
 import { CreateCollectionForm } from "../../app/js/components/create-collection-form.jsx";
-import { NoCollection } from "../../app/js/components/no-collection.jsx";
 import { RenameCollectionForm } from "../../app/js/components/rename-collection-form.jsx";
 
 function FormHarness() {
@@ -18,23 +17,12 @@ function FormHarness() {
     onCancel: () => setResult("cancelled"),
   };
 
-  let component;
-  if (params.get("form") === "rename") {
-    component = (
+  const component =
+    params.get("form") === "rename" ? (
       <RenameCollectionForm initialName="Existing Plantation" {...callbacks} />
+    ) : (
+      <CreateCollectionForm {...callbacks} />
     );
-  } else if (params.get("form") === "create") {
-    component = (
-      <CreateCollectionForm
-        collectionsCount={params.get("first") === "true" ? 0 : 1}
-        {...callbacks}
-      />
-    );
-  } else {
-    component = (
-      <NoCollection onCreateCollection={() => setResult("create-collection")} />
-    );
-  }
 
   return (
     <div>

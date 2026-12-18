@@ -33,10 +33,8 @@ export function Collections({
   selectedCollectionId,
   onCollectionsChange,
   onSelectCollection,
-  showCreateForm = false,
-  onCancelCreate,
 }) {
-  const [isCreating, setIsCreating] = useState(showCreateForm);
+  const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [isActionsOpen, setIsActionsOpen] = useState(false);
@@ -120,7 +118,7 @@ export function Collections({
   }
 
   async function handleDelete() {
-    if (!selectedCollection) return;
+    if (!selectedCollection || collections.length <= 1) return;
     const confirmed = window.confirm(
       collectionStrings.deleteConfirmation(selectedCollection.name),
     );
@@ -142,7 +140,6 @@ export function Collections({
   function cancelCreate() {
     setIsCreating(false);
     setError("");
-    if (onCancelCreate) onCancelCreate();
   }
 
   return (
@@ -201,7 +198,16 @@ export function Collections({
               >
                 {collectionStrings.renameAction}
               </button>
-              <button type="button" disabled={isSaving} onClick={handleDelete}>
+              <button
+                type="button"
+                disabled={isSaving || collections.length <= 1}
+                title={
+                  collections.length <= 1
+                    ? collectionStrings.lastCollectionDeleteDescription
+                    : undefined
+                }
+                onClick={handleDelete}
+              >
                 {collectionStrings.deleteAction}
               </button>
             </div>
@@ -225,14 +231,11 @@ export function Collections({
 
       {isCreating ? (
         <CreateCollectionForm
-          collectionsCount={collections.length}
           isSaving={isSaving}
           error={error}
           onSubmit={handleCreate}
           onClearError={() => setError("")}
-          onCancel={
-            collections.length > 0 || onCancelCreate ? cancelCreate : null
-          }
+          onCancel={cancelCreate}
         />
       ) : (
         <button
