@@ -103,3 +103,53 @@ export function findNearestPoint(point, points) {
       : nearest;
   }, null);
 }
+
+
+/**
+ * Projects saved points relative to the current GPS position.
+ * East/north coordinates are measured in metres; the origin stays at
+ * the centre of the plotting viewport.
+ */
+export function projectPointsFromOrigin(
+  points,
+  origin,
+  width = 1000,
+  height = 600,
+  pixelsPerMeter = 2,
+) {
+  if (!Array.isArray(points)) throw new TypeError("Points must be an array");
+  if (
+    !origin ||
+    !Number.isFinite(origin.latitude) ||
+    !Number.isFinite(origin.longitude) ||
+    Math.abs(origin.latitude) > 90 ||
+    Math.abs(origin.longitude) > 180
+  ) return [];
+
+  const longitudeScale = Math.cos(origin.latitude * DEGREES_TO_RADIANS);
+  return points
+    .filter(({ latitude, longitude }) =>
+      Number.isFinite(latitude) &&
+      Number.isFinite(longitude) &&
+      Math.abs(latitude) <= 90 &&
+      Math.abs(longitude) <= 180
+    )
+    .map((point) => {
+      const east =
+        (point.longitude - origin.longitude) *
+        DEGREES_TO_RADIANS *
+        EARTH_RADIUS_METERS *
+        longitudeScale;
+      const north =
+        (point.latitude - origin.latitude) *
+        DEGREES_TO_RADIANS *
+        EARTH_RADIUS_METERS;
+      return {
+        ...point,
+        east,
+        north,
+        x: width / 2 + east * pixelsPerMeter,
+        y: height / 2 - north * pixelsPerMeter,
+      };
+    });
+}
