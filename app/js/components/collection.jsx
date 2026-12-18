@@ -74,6 +74,14 @@ export function Collections({
   const addPointLock = useRef(false);
   const actionsPanelRef = useRef(null);
   const actionsTriggerRef = useRef(null);
+  const trackingWatchRef = useRef(null);
+  const trackingPositionRef = useRef(null);
+  const trackingSaveLock = useRef(false);
+  const wakeLockRef = useRef(null);
+  const [trackingStatus, setTrackingStatus] = useState("idle");
+  const [trackingInterval, setTrackingInterval] = useState("1");
+  const [keepScreenAwake, setKeepScreenAwake] = useState(false);
+  const [trackingMessage, setTrackingMessage] = useState("");
 
   useEffect(() => {
     const stopWatching = watchCurrentPosition({
@@ -89,6 +97,34 @@ export function Collections({
 
     return stopWatching;
   }, []);
+
+  useEffect(() => {
+    return () => {
+      if (trackingWatchRef.current !== null) {
+        navigator.geolocation?.clearWatch(trackingWatchRef.current);
+      }
+      wakeLockRef.current?.release?.();
+    };
+  }, []);
+
+  useEffect(() => {
+    function stopForBackground() {
+      if (document.visibilityState !== "visible" && trackingStatus !== "idle") {
+        if (trackingWatchRef.current !== null) {
+          navigator.geolocation?.clearWatch(trackingWatchRef.current);
+          trackingWatchRef.current = null;
+        }
+        trackingPositionRef.current = null;
+        setTrackingStatus("idle");
+        setKeepScreenAwake(false);
+        wakeLockRef.current?.release?.();
+        wakeLockRef.current = null;
+        setTrackingMessage("Tracking stopped because the app left the foreground.");
+      }
+    }
+    document.addEventListener("visibilitychange", stopForBackground);
+    return () => document.removeEventListener("visibilitychange", stopForBackground);
+  }, [trackingStatus]);
 
   useEffect(() => {
     setPointFeedback(null);
@@ -130,6 +166,106 @@ export function Collections({
     collections.find(({ id }) => id === selectedCollectionId) ??
     collections[0] ??
     null;
+
+
+  function releaseWakeLock() {
+    wakeLockRef.current?.release?.();
+    wakeLockRef.current = null;
+  }
+
+  async function toggleKeepScreenAwake(enabled) {
+    setKeepScreenAwake(enabled);
+    setTrackingMessage("");
+    if (!enabled) {
+      releaseWakeLock();
+      return;
+    }
+    if (!("wakeLock" in navigator)) {
+      setKeepScreenAwake(false);
+      setTrackingMessage("Keeping the screen awake is not supported by this browser.");
+      return;
+    }
+    try {
+      wakeLockRef.current = await navigator.wakeLock.request("screen");
+      wakeLockRef.current.addEventListener("release", () => {
+        wakeLockRef.current = null;
+      }, { once: true });
+    } catch {
+      setKeepScreenAwake(false);
+      setTrackingMessage("Could not keep the screen awake. Check browser permissions.");
+    }
+  }
+
+  function stopTracking({ reset = true } = {}) {
+    if (trackingWatchRef.current !== null) {
+      navigator.geolocation?.clearWatch(trackingWatchRef.current);
+      trackingWatchRef.current = null;
+    }
+    if (reset) trackingPositionRef.current = null;
+    setTrackingStatus("idle");
+    setKeepScreenAwake(false);
+    releaseWakeLock();
+  }
+
+  function pauseTracking() {
+    if (trackingWatchRef.current !== null) {
+      navigator.geolocation?.clearWatch(trackingWatchRef.current);
+      trackingWatchRef.current = null;
+    }
+    setTrackingStatus("paused");
+    setKeepScreenAwake(false);
+    releaseWakeLock();
+  }
+
+  function startTracking({ resume = false } = {}) {
+    if (!selectedCollection || !navigator.geolocation?.watchPosition) {
+      setTrackingMessage("GPS tracking is not available on this device.");
+      return;
+    }
+    if (!resume) trackingPositionRef.current = null;
+    setTrackingMessage("");
+    setTrackingStatus("running");
+    trackingWatchRef.current = navigator.geolocation.watchPosition(
+      async (position) => {
+        const { latitude, longitude, accuracy } = position.coords ?? {};
+        if (
+          !Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
+          !Number.isFinite(longitude) || longitude < -180 || longitude > 180
+        ) return;
+        if (!Number.isFinite(accuracy) || accuracy > 10) {
+          setTrackingMessage("Waiting for a GPS reading with accuracy of 10 metres or better.");
+          return;
+        }
+        const coordinates = { latitude, longitude };
+        const previous = trackingPositionRef.current;
+        if (previous && getDistanceMeters(previous, coordinates) < Number(trackingInterval)) {
+          return;
+        }
+        if (trackingSaveLock.current) return;
+        trackingSaveLock.current = true;
+        try {
+          const currentCollection = await storage.getCollection(selectedCollection.id);
+          if (!currentCollection) throw new Error("The selected collection no longer exists.");
+          const updatedCollection = {
+            ...currentCollection,
+            points: addPoint(currentCollection.points, coordinates),
+          };
+          await storage.saveCollection(updatedCollection);
+          trackingPositionRef.current = coordinates;
+          onCollectionsChange(collections.map((item) =>
+            item.id === updatedCollection.id ? updatedCollection : item,
+          ));
+          setTrackingMessage(`Recorded ${updatedCollection.points.at(-1).name}.`);
+        } catch {
+          setTrackingMessage("Could not save a tracked point. Tracking remains active.");
+        } finally {
+          trackingSaveLock.current = false;
+        }
+      },
+      (locationError) => setTrackingMessage(getLocationError(locationError)),
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 },
+    );
+  }
 
   async function handleAddPoint() {
     if (
@@ -558,6 +694,51 @@ export function Collections({
               {isAddingPoint ? "Adding…" : "Add point"}
             </button>
           </div>
+
+          <section class="tracking-controls" aria-label="Continuous tracking">
+            <h2>Continuous tracking</h2>
+            <div class="tracking-settings">
+              <label for="tracking-distance">Distance interval (metres)</label>
+              <input
+                id="tracking-distance"
+                type="number"
+                min="0.5"
+                max="100"
+                step="0.5"
+                value={trackingInterval}
+                disabled={trackingStatus !== "idle" || trackingStatus === "paused"}
+                onInput={(event) => setTrackingInterval(event.currentTarget.value)}
+              />
+            </div>
+            <div class="tracking-actions">
+              {trackingStatus === "idle" ? (
+                <button type="button" onClick={() => startTracking()} disabled={!selectedCollection || isSaving || isAddingPoint || !Number.isFinite(Number(trackingInterval)) || Number(trackingInterval) <= 0}>
+                  Start tracking
+                </button>
+              ) : trackingStatus === "running" ? (
+                <button type="button" onClick={pauseTracking}>Pause tracking</button>
+              ) : (
+                <button type="button" onClick={() => startTracking({ resume: true })}>Resume tracking</button>
+              )}
+              {trackingStatus !== "idle" && (
+                <button type="button" onClick={() => stopTracking()}>Stop tracking</button>
+              )}
+            </div>
+            <label class="keep-awake-option">
+              <input
+                type="checkbox"
+                checked={keepScreenAwake}
+                disabled={trackingStatus !== "running"}
+                onChange={(event) => toggleKeepScreenAwake(event.currentTarget.checked)}
+              />
+              Keep screen awake
+            </label>
+            <p class="tracking-status" role="status">
+              {trackingStatus === "running" ? "Tracking active — keep this app in the foreground." : trackingStatus === "paused" ? "Tracking paused." : "Tracking is off."}
+            </p>
+            {trackingMessage && <p role="status">{trackingMessage}</p>}
+            <p class="tracking-note">Readings with GPS accuracy worse than 10 metres are ignored. Tracking stops when the app is hidden.</p>
+          </section>
 
           <p class="collection-points-count" aria-live="polite">
             {collectionStrings.pointsCount(selectedCollection.points.length)}
