@@ -26,7 +26,7 @@ export function PointPlot({
   selectedPointName = null,
   onSelectPoint = () => {},
 }) {
-  const [mode, setMode] = useState("fit");
+  const [mode, setMode] = useState("live");
   const [fitView, setFitView] = useState(INITIAL_VIEW);
   const [liveScale, setLiveScale] = useState(2);
   const svgRef = useRef(null);
