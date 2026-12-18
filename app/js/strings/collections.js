@@ -1,18 +1,23 @@
 export const collectionStrings = Object.freeze({
-  heading: "Your collections",
+  workspaceLabel: "Collection workspace",
   selectedCollectionLabel: "Selected collection",
-  currentCollectionLabel: "Current collection",
-  pointsCount: (count) => `${count} ${count === 1 ? "point" : "points"}`,
+  addPointsPrefix: "Add points to the",
+  addPointsLabel: (name) => `Add points to the ${name} collection`,
+  collectionSuffix: "collection",
+  pointsCount: (count) =>
+    count === 1
+      ? "1 point is in this collection"
+      : `${count} points are in this collection`,
   actionsLabel: "Collection actions",
   renameAction: "Rename collection",
   deleteAction: "Delete collection",
   lastCollectionDeleteDescription: "At least one collection must remain.",
-  newCollectionAction: "+ New collection",
+  newCollectionAction: "Create new collection",
 
   createHeading: "Start a new collection",
   nameLabel: "Collection name",
-  createAction: "Create collection",
-  creatingAction: "Creating…",
+  addAction: "Add",
+  addingAction: "Adding…",
 
   renameNameLabel: "New collection name",
   saveNameAction: "Save name",

@@ -23,3 +23,28 @@ select,
 textarea {
   font: inherit;
 }
+
+.collection-toolbar,
+.collection-selector,
+.collection-controls {
+  display: flex;
+  align-items: center;
+}
+
+.collection-toolbar {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.collection-selector {
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.collection-controls {
+  gap: 0.25rem;
+}
+
+.new-collection-trigger {
+  min-width: 2rem;
+}

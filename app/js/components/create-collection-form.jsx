@@ -22,7 +22,6 @@ export function CreateCollectionForm({
 
   return (
     <form class="create-collection-form" onSubmit={handleSubmit}>
-      <h3>{collectionStrings.createHeading}</h3>
       <label for="collection-name">{collectionStrings.nameLabel}</label>
       <input
         id="collection-name"
@@ -33,17 +32,17 @@ export function CreateCollectionForm({
         autoComplete="off"
         onInput={handleInput}
       />
-      {error && <p role="alert">{error}</p>}
       <button type="submit" disabled={isSaving}>
         {isSaving
-          ? collectionStrings.creatingAction
-          : collectionStrings.createAction}
+          ? collectionStrings.addingAction
+          : collectionStrings.addAction}
       </button>
       {onCancel && (
         <button type="button" disabled={isSaving} onClick={onCancel}>
           {commonStrings.cancel}
         </button>
       )}
+      {error && <p role="alert">{error}</p>}
     </form>
   );
 }

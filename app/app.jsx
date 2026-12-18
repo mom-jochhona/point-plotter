@@ -7,7 +7,7 @@ import { Collections } from "./js/components/collection.jsx";
 import "./style.css";
 
 const SELECTED_COLLECTION_SETTING = "selectedCollectionId";
-const DEFAULT_COLLECTION_NAME = "My Collection";
+const DEFAULT_COLLECTION_NAME = "Default";
 
 function App({ storage }) {
   const [state, setState] = useState({
