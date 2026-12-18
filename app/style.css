@@ -92,3 +92,45 @@ textarea {
 .collection-points-count {
   margin-block: 0.75rem 0;
 }
+
+.gps-capture {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block-start: 1rem;
+}
+
+.gps-coordinates {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.gps-status {
+  font-weight: 600;
+}
+
+.add-point-button {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 480px) {
+  .gps-capture {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
+
+.point-feedback {
+  display: grid;
+  gap: 0.25rem;
+  margin-block-start: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid currentColor;
+  border-radius: 0.5rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
