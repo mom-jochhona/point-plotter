@@ -112,6 +112,7 @@ export function Collections({
   useEffect(() => {
     function stopForBackground() {
       if (document.visibilityState !== "visible" && trackingStatus !== "idle") {
+        trackingSessionRef.current += 1;
         if (trackingWatchRef.current !== null) {
           navigator.geolocation?.clearWatch(trackingWatchRef.current);
           trackingWatchRef.current = null;
